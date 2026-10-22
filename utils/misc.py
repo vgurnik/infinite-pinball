@@ -1,6 +1,9 @@
 import random
 from effects import get_functional
 import sprites
+import json
+import pygame
+from config import asset_path
 
 
 def _is_allowed(card):
@@ -47,23 +50,23 @@ def choose_items(count, pool, rarity_scoring, unique=True, exclude_pool=None):
 
 
 def load_textures(sprite_config):
-    # Load textures
-    texture = {sprite: sprites.Sprite(sprite+'.bmp') for sprite in sprite_config["simple"]}
-    # Load animated sprites
-    for sprite in sprite_config["animated"]:
-        f = sprite_config["animated"][sprite]["file"]
-        uvs = sprite_config["animated"][sprite]["uvs"]
-        wh = sprite_config["animated"][sprite]["wh"]
-        ft = sprite_config["animated"][sprite].get("ft", -1)
-        texture[sprite] = sprites.AnimatedSprite(f, uvs=uvs, wh=wh, ft=ft)
-    # Load sprite sheets
-    for sheet_name in sprite_config["spritesheets"]:
-        sheet = sprites.Sprite(sheet_name + ".bmp")
-        for sprite in sprite_config["sheet_static"].get(sheet_name, []):
-            texture[sprite] = sprites.Sprite(sheet, *sprite_config["sheet_static"][sheet_name][sprite])
-        for sprite in sprite_config["sheet_animated"].get(sheet_name, []):
-            uvs = sprite_config["sheet_animated"][sheet_name][sprite]["uvs"]
-            wh = sprite_config["sheet_animated"][sheet_name][sprite]["wh"]
-            ft = sprite_config["sheet_animated"][sheet_name][sprite].get("ft", -1)
-            texture[sprite] = sprites.AnimatedSprite(sheet, uvs=uvs, wh=wh, ft=ft)
+    # The design manifest replaces every legacy sprite, preserving its public name.
+    # Original BMPs remain in assets/textures as historical source material.
+    texture = {}
+    design_dir = asset_path / 'design'
+    with open(design_dir / 'manifest.json', encoding='utf-8') as file:
+        design_assets = json.load(file)
+    for name, spec in design_assets.items():
+        image = pygame.image.load(design_dir / 'textures' / spec['file']).convert_alpha()
+        if 'uvs' in spec:
+            texture[name] = sprites.AnimatedSprite(image, spec['uvs'], spec['wh'], spec.get('ft', -1))
+        else:
+            texture[name] = sprites.Sprite(image)
+    expected = set(sprite_config['simple']) | set(sprite_config['animated'])
+    for section in ('sheet_static', 'sheet_animated'):
+        for sheet in sprite_config[section].values():
+            expected.update(sheet)
+    missing = expected - texture.keys()
+    if missing:
+        raise ValueError('Design manifest is missing sprites: ' + ', '.join(sorted(missing)))
     return texture

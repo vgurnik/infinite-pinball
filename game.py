@@ -1,6 +1,7 @@
 import sys
 import json
 import pygame
+import design
 
 from utils.misc import load_textures, choose_items
 from utils.textures import mouse_scale, display_screen
@@ -21,6 +22,7 @@ import save_system
 class PinballGame:
     def __init__(self):
         pygame.init()
+        design.reset_resources()
         self.config = Config()
         self.screen_size = self.config.base_resolution
         self.debug_mode = self.config.debug_mode
@@ -33,7 +35,7 @@ class PinballGame:
             sprite_conf = json.load(file)
         self.textures = load_textures(sprite_conf)
         pygame.display.set_caption("Infinite Pinball")
-        icon = pygame.image.load(asset_path.joinpath('textures/ball.ico'))
+        icon = self.textures['goldball'].texture
         pygame.display.set_icon(icon)
 
         self.flags = self.config.start_flags
@@ -230,8 +232,9 @@ class PinballGame:
                             self.inventory.remove_item(item)
                             visual_effects.append(DisappearingItem(item, 0.1))
 
-            self.screen.fill((20, 20, 70))
+            design.background(self.screen)
 
+            design.shop_chrome(self.screen)
             big_font = pygame.font.Font(fontfile, 36)
             header = big_font.render(loc("ui.text.shop"), True, (255, 255, 255))
             self.screen.blit(header, (self.config.shop_pos[0] + 50, self.config.shop_pos[1]))
@@ -243,6 +246,9 @@ class PinballGame:
 
             shop.update(dt)
             shop.draw(self.screen)
+            for item in shop.items:
+                design.label(self.screen, '$ ' + str(item.properties['buy_price']),
+                             (item.rect.centerx, item.rect.bottom + 9), 16, design.GOLD, True)
 
             self.ui.draw(self.screen)
             self.ui.update(dt)
@@ -311,7 +317,7 @@ class PinballGame:
                         self.field.hovered_item = None
                 else:
                     self.field.hovered_item = None
-            self.screen.fill((20, 20, 70))
+            design.background(self.screen)
             self.ui.draw(self.screen)
             self.ui.update(dt)
             self.screen.blit(self.field.draw(), self.field.position)

@@ -72,7 +72,7 @@ class Field:
 
     def draw(self):
         field_surface = pygame.Surface((self.config.screen_width, self.config.screen_height), pygame.SRCALPHA)
-        field_surface.fill((20, 20, 70))
+        field_surface.fill((0, 0, 0, 0))
         if game_context.game.debug_mode:
             self.space.debug_draw(pymunk.pygame_util.DrawOptions(field_surface))
         if self.textures.get("field"):

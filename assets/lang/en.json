@@ -24,15 +24,15 @@
     },
     "peak": {
       "name": "Peak",
-      "description": "Gives х&[mult] mult\nLoses 0.25 from this value\nwith every lost ball"
+      "description": "Gives С…&[mult] mult\nLoses 0.25 from this value\nwith every lost ball"
     },
     "devil": {
       "name": "Contract",
-      "description": "Gives х&[mult] mult\nAdds 1 to this value with each bump\nResets to х1 and sets money to $0\non ball loss"
+      "description": "Gives С…&[mult] mult\nAdds 1 to this value with each bump\nResets to С…1 and sets money to $0\non ball loss"
     },
     "boost": {
       "name": "Lightning",
-      "description": "Gives х&[mult]\non first bump of a ball"
+      "description": "Gives С…&[mult]\non first bump of a ball"
     },
     "cashback": {
       "name": "Cashback",
@@ -137,6 +137,10 @@
     "pro_mode": {
       "name": "Pro mode",
       "description": "Score requirement is doubled for each round\nTo sell, you need to score 2x current score requirement\n\nDoes not take space in your inventory"
+    },
+    "accumulator": {
+      "name": "Accumulator",
+      "description": "Gives x#[multiply_score.0] mult for #[multiply_score.duration] s\nExtends by #[change_effect_duration.1] s with every hit"
     }
   },
   "immediate": {
@@ -355,5 +359,16 @@
       "on": "On",
       "off": "Off"
     }
+  },
+  "design": {
+    "subtitle": "BUILD YOUR TABLE. BEND THE ODDS.",
+    "menu_hint": "ARROWS  /  SELECT     ENTER  /  CONFIRM",
+    "components": "01 / COMPONENTS",
+    "cards": "02 / CARDS",
+    "upgrades": "03 / UPGRADES",
+    "packs": "04 / BOOSTER PACKS",
+    "controls": "A / D  FLIPPERS     SPACE  LAUNCH",
+    "inventory": "INVENTORY",
+    "effects": "ACTIVE EFFECTS"
   }
 }

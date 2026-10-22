@@ -3,11 +3,14 @@ import game_context
 
 
 def rotoscale(texture, angle, new_size):
-    return pygame.transform.rotate(pygame.transform.scale(texture, new_size), round(angle))
+    return pygame.transform.rotate(scale(texture, new_size), round(angle))
 
 
 def scale(texture, new_size):
-    return pygame.transform.scale(texture, new_size)
+    size = tuple(max(1, round(value)) for value in new_size)
+    if texture.get_size() == size:
+        return texture
+    return pygame.transform.smoothscale(texture, size)
 
 
 def mouse_scale(mouse_pos):

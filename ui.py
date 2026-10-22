@@ -5,13 +5,16 @@ from utils.text import format_text, loc
 from config import fontfile
 from inventory import InventoryItem
 import game_context
+import design
 
 
 class Button:
     def __init__(self, text, pos, size, color, font_size=36, offset=(0, 0)):
         font = pygame.font.Font(fontfile, font_size)
         self.color = color
-        self.text = font.render(text, True, (0, 0, 0))
+        self.caption = text
+        self.font_size = font_size
+        self.text = font.render(text, True, design.TEXT)
         self.button = self.text.get_rect()
         if size != "auto":
             self.button.size = size
@@ -35,18 +38,16 @@ class Button:
 
     def draw(self, surface, disabled=False):
         self.update()
-        if disabled:
-            avg = sum(self.color) / 3
-            color = [round((avg + c) / 2) for c in self.color]
-        else:
-            color = self.color
-        pygame.draw.rect(surface, (0, 0, 0, 100), self.button.inflate(20 + (self.is_hovered() and not disabled) * 3,
-                                                                      10 + (self.is_hovered() and not disabled) * 3
-                                                                      ).move(0, 5), border_radius=5)
-        pygame.draw.rect(surface, color, self.button.inflate(20 + (self.is_hovered() and not disabled) * 3,
-                                                             10 + (self.is_hovered() and not disabled) * 3
-                                                             ).move(0, 5 * (self.pressed or disabled)), border_radius=5)
-        surface.blit(self.text, self.button.move(0, 5 * (self.pressed or disabled)))
+        accent = design.GOLD if self.color[0] > 200 and self.color[1] > 200 else (
+            design.VIOLET if self.color[0] > 200 else design.CYAN)
+        rect = self.button.inflate(20, 10)
+        surface.blit(design.button_texture(rect.size, accent, self.is_hovered() and not disabled,
+                                          self.pressed, disabled), rect)
+        size = min(self.font_size, 27)
+        while size > 12 and design.font(size).size(self.caption)[0] > rect.width - 18:
+            size -= 1
+        design.label(surface, self.caption, rect.move(0, 2 if self.pressed else 0).center,
+                     size, design.MUTED if disabled else design.TEXT, True)
 
 
 class Ui:
@@ -82,9 +83,17 @@ class Ui:
 
     def draw(self, surface):
         game = game_context.game
-        font = pygame.font.Font(fontfile, 24)
+        font = design.font(19)
         ui_surface = pygame.Surface((self.config.ui_width, self.config.screen_height))
-        ui_surface.fill((20, 10, 60))
+        ui_surface.fill(design.INK)
+        design.panel(ui_surface, (0, 0, self.config.ui_width, self.config.screen_height - 8))
+        design.panel(ui_surface, (8, 5, self.config.ui_width - 16, 130))
+        design.label(ui_surface, 'INFINITE / PINBALL', (15, 682), 17, design.MUTED)
+        if self.mode in ['round', 'round_finishable', 'results']:
+            ratio = min(1, max(0, game.round_instance.score / max(1, game.score_needed)))
+            pygame.draw.rect(ui_surface, design.EDGE, (14, 134, 252, 3), border_radius=1)
+            if ratio:
+                pygame.draw.rect(ui_surface, design.CYAN, (14, 134, round(252 * ratio), 3), border_radius=1)
         req = int(game.score_needed) if (game.score_needed == int(game.score_needed)) else game.score_needed
         if self.mode in ['round', 'round_finishable', 'results']:
             if self.mode == 'round_finishable':
@@ -104,15 +113,17 @@ class Ui:
             ui_surface.blit(score_text, self.config.ui_min_score_pos)
 
         round_text = font.render(format_text("ui.text.round", game.round + 1),
-                                 True, (255, 100, 200))
+                                 True, design.VIOLET)
         ui_surface.blit(round_text, self.config.ui_round_pos)
-        money_text = font.render(format_text("$ {}", game.money), True, (255, 255, 0))
+        money_text = font.render(format_text("$ {}", game.money), True, design.GOLD)
         ui_surface.blit(money_text, self.config.ui_money_pos)
-        basemult_text = font.render(loc("ui.text.basemult"), True, (255, 20, 50))
-        ui_surface.blit(basemult_text, self.config.ui_basemult_pos)
-        basemult_text = font.render(format_text("x{}", game.flags["base_mult"]), True, (255, 20, 50))
-        ui_surface.blit(basemult_text, (self.config.ui_basemult_pos[0], self.config.ui_basemult_pos[1] + 30))
+        basemult_text = font.render(format_text("x{}", game.flags["base_mult"]), True, design.CYAN)
+        ui_surface.blit(basemult_text, (230, 276))
+        design.label(ui_surface, loc('design.inventory'), (60, 280), 14, design.MUTED)
         surface.blit(ui_surface, self.position)
+        if self.mode in ['round', 'round_finishable', 'field_modification']:
+            design.label(surface, loc('design.controls'), (690, 702), 15, design.MUTED, True)
+            design.label(surface, loc('design.effects'), (1064, 20), 15, design.MUTED)
         self.context.draw(surface)
 
     def update(self, _dt):

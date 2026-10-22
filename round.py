@@ -1,6 +1,7 @@
 import sys
 import random
 import pygame
+import design
 import pymunk
 
 from inventory import PlayerInventory
@@ -116,7 +117,7 @@ class PinballRound:
     def draw(self, dt):
         game = game_context.game
         # Clear screen.
-        self.screen.fill((20, 20, 70))
+        design.background(self.screen)
         field_surface = self.field.draw()
 
         # Update board objects
@@ -130,7 +131,7 @@ class PinballRound:
                 else:
                     self.textures["charge_indicator"].set_frame(0)
                 self.textures["charge_indicator"].draw(field_surface, (self.config.right_wall_x + 12,
-                                                                       self.config.ramp_recline_end[1] - 40 - i * 25))
+                                                                       self.config.ramp_recline_end[1] - 40 - i * 25), (30, 10))
 
         for ball in self.active_balls:
             ball.draw(field_surface)

@@ -1,4 +1,5 @@
 import pygame
+import design
 from utils.text import multiline, loc, format_card_description
 import utils.textures
 from config import fontfile
@@ -26,30 +27,30 @@ class ContextWindow:
             font = pygame.font.Font(fontfile, 20)
             match self.mode:
                 case 'text':
-                    text_surface = multiline(loc(self.item), font, (0, 0, 0), (200, 200, 200))
+                    text_surface = multiline(loc(self.item), font, design.TEXT, design.PANEL)
                     rect = text_surface.get_rect().inflate((6, 6))
                     if self.x + rect.width > surface.get_width():
                         self.x = surface.get_width() - rect.width
                     if self.y + rect.height > surface.get_height():
                         self.y = surface.get_height() - rect.height
                     rect.topleft = (self.x, self.y)
-                    pygame.draw.rect(surface, (200, 200, 200), rect, border_radius=5)
-                    pygame.draw.rect(surface, (255, 255, 255), rect, 2, border_radius=5)
+                    pygame.draw.rect(surface, design.PANEL, rect, border_radius=5)
+                    pygame.draw.rect(surface, design.EDGE, rect, 2, border_radius=5)
                     # Draw the item name centered at the top of the card.
                     surface.blit(text_surface, (rect.x + 3, rect.y + 3))
                 case 'description':
-                    header = multiline(loc(self.item.name), font, (50, 50, 50))
+                    header = multiline(loc(self.item.name), font, design.GOLD)
                     description = format_card_description(loc(self.item.properties["description"]),
                                                           self.item.effects, self.item.flags)
-                    description = multiline(description, font, (0, 0, 0))
-                    price = font.render("$" + str(self.item.properties["price"]), 1, (255, 255, 0))
-                    price_shadow = font.render("$" + str(self.item.properties["price"]), 1, (0, 0, 0))
+                    description = multiline(description, font, design.TEXT)
+                    price = font.render("$" + str(self.item.properties["price"]), 1, design.GOLD)
+                    price_shadow = font.render("$" + str(self.item.properties["price"]), 1, design.TEXT)
                     width = max(header.get_width(), price.get_width(), description.get_width()) + 12
                     height = header.get_height() + price.get_height() + description.get_height() + 18
                     rarity = self.item.properties.get("rarity", None)
                     if rarity is not None:
                         rarity = game_context.game.config.rarities[self.item.properties["type"]][rarity]
-                        rarity_shadow = font.render(loc(rarity["name"]), 1, (0, 0, 0))
+                        rarity_shadow = font.render(loc(rarity["name"]), 1, design.TEXT)
                         rarity = font.render(loc(rarity["name"]), 1, utils.textures.color(rarity["color"]))
                         height += rarity.get_height() + 6
                     if self.x + width > surface.get_width():
@@ -57,9 +58,9 @@ class ContextWindow:
                     if self.y + height > surface.get_height():
                         self.y = surface.get_height() - height
                     rect = pygame.Rect(self.x, self.y, width, height)
-                    pygame.draw.rect(surface, (200, 200, 200), rect, border_radius=5)
-                    pygame.draw.rect(surface, (255, 255, 255), rect, 2, border_radius=5)
-                    pygame.draw.rect(surface, (110, 110, 110), description.get_rect(topleft=(
+                    pygame.draw.rect(surface, design.PANEL, rect, border_radius=5)
+                    pygame.draw.rect(surface, design.EDGE, rect, 2, border_radius=5)
+                    pygame.draw.rect(surface, (25, 40, 60), description.get_rect(topleft=(
                         self.x + 6, self.y + header.get_height() + 9)).inflate((6, 6)), border_radius=5)
                     surface.blit(header, (self.x + (width - header.get_width()) / 2, self.y + 3))
                     surface.blit(description, (self.x + 6, self.y + 9 + header.get_height()))
@@ -76,19 +77,19 @@ class ContextWindow:
                                               self.y + height - rarity.get_height() - 3))
                 case 'sell':
                     if self.item >= 0:
-                        text_surface = multiline(loc("ui.text.sell+").format(self.item), font, (0, 0, 0),
-                                                 (200, 200, 200))
+                        text_surface = multiline(loc("ui.text.sell+").format(self.item), font, design.TEXT,
+                                                 design.PANEL)
                     else:
-                        text_surface = multiline(loc("ui.text.sell-").format(-self.item), font, (0, 0, 0),
-                                                 (200, 200, 200))
+                        text_surface = multiline(loc("ui.text.sell-").format(-self.item), font, design.TEXT,
+                                                 design.PANEL)
                     rect = text_surface.get_rect().inflate((6, 6))
                     if self.x + rect.width > surface.get_width():
                         self.x = surface.get_width() - rect.width
                     if self.y + rect.height > surface.get_height():
                         self.y = surface.get_height() - rect.height
                     rect.topleft = (self.x, self.y)
-                    pygame.draw.rect(surface, (200, 200, 200), rect, border_radius=5)
-                    pygame.draw.rect(surface, (255, 255, 255), rect, 2, border_radius=5)
+                    pygame.draw.rect(surface, design.PANEL, rect, border_radius=5)
+                    pygame.draw.rect(surface, design.EDGE, rect, 2, border_radius=5)
                     # Draw the item name centered at the top of the card.
                     surface.blit(text_surface, (rect.x + 3, rect.y + 3))
 
@@ -156,12 +157,12 @@ class DisappearingItem(BaseEffect):
                 case "pack":
                     color = (100, 255, 100)
                 case _:
-                    color = (200, 200, 200)
+                    color = design.PANEL
             pygame.draw.rect(new_surface, color, rect, border_radius=5)
-            pygame.draw.rect(new_surface, (255, 255, 255), rect, 2, border_radius=5)
+            pygame.draw.rect(new_surface, design.EDGE, rect, 2, border_radius=5)
             # Draw the item name centered at the top of the card.
             font = pygame.font.Font(fontfile, 20)
-            text_surface = font.render(loc(self.item.name), True, (0, 0, 0))
+            text_surface = font.render(loc(self.item.name), True, design.TEXT)
             new_surface.blit(text_surface, ((rect.width - text_surface.get_width()) / 2, 5))
         surface.blit(new_surface, self.item.rect.topleft)
 

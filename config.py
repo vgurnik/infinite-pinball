@@ -5,7 +5,7 @@ import pygame
 
 
 asset_path = Path(__file__).resolve().with_name("assets")
-fontfile = asset_path.joinpath('lang/TDATextCondensed.ttf')
+fontfile = asset_path.joinpath('lang/Exo2.ttf')
 
 
 class Config:
@@ -134,8 +134,8 @@ class Config:
         self.pack_opening_pos = (self.shop_pos[0] + 30, self.shop_pos[1] + 200)
         self.shop_pos_objects = (self.shop_pos[0] + 200, 150)
         self.shop_pos_cards = (self.shop_pos[0] + 670, 150)
-        self.shop_pos_effects = (self.shop_pos[0] + 200, 350)
-        self.shop_pos_packs = (self.shop_pos[0] + 670, 350)
+        self.shop_pos_effects = (self.shop_pos[0] + 200, 380)
+        self.shop_pos_packs = (self.shop_pos[0] + 670, 380)
         self.right_wall_x = self.left_wall_x + self.field_width
         self.bottom_wall_y = self.top_wall_y + self.field_height
         self.launch_opening_top = self.top_wall_y + self.launch_opening_height

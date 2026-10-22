@@ -1,0 +1,530 @@
+{
+  "bumper": {
+    "file": "bumper.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        128,
+        0
+      ]
+    ],
+    "wh": [
+      128,
+      128
+    ],
+    "ft": -1
+  },
+  "bumper_small": {
+    "file": "bumper_small.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        64,
+        0
+      ]
+    ],
+    "wh": [
+      64,
+      64
+    ],
+    "ft": -1
+  },
+  "bumper_money": {
+    "file": "bumper_money.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        64,
+        0
+      ]
+    ],
+    "wh": [
+      64,
+      64
+    ],
+    "ft": -1
+  },
+  "chaos": {
+    "file": "chaos.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        64,
+        0
+      ]
+    ],
+    "wh": [
+      64,
+      64
+    ],
+    "ft": -1
+  },
+  "ball": {
+    "file": "ball.png"
+  },
+  "goldball": {
+    "file": "goldball.png"
+  },
+  "slimeball": {
+    "file": "slimeball.png"
+  },
+  "luckyball": {
+    "file": "luckyball.png"
+  },
+  "8ball": {
+    "file": "8ball.png"
+  },
+  "1up": {
+    "file": "1up.png"
+  },
+  "flipper": {
+    "file": "flipper.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        320,
+        0
+      ]
+    ],
+    "wh": [
+      320,
+      80
+    ],
+    "ft": -1
+  },
+  "longboi": {
+    "file": "longboi.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        360,
+        0
+      ]
+    ],
+    "wh": [
+      360,
+      80
+    ],
+    "ft": -1
+  },
+  "pro_flipper": {
+    "file": "pro_flipper.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        240,
+        0
+      ]
+    ],
+    "wh": [
+      240,
+      80
+    ],
+    "ft": -1
+  },
+  "pin": {
+    "file": "pin.png"
+  },
+  "pin_points": {
+    "file": "pin_points.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        40,
+        0
+      ]
+    ],
+    "wh": [
+      40,
+      80
+    ],
+    "ft": -1
+  },
+  "field": {
+    "file": "field.png"
+  },
+  "ramps": {
+    "file": "ramps.png"
+  },
+  "shield": {
+    "file": "shield.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        800,
+        0
+      ],
+      [
+        1600,
+        0
+      ]
+    ],
+    "wh": [
+      800,
+      120
+    ],
+    "ft": 0.1
+  },
+  "spring": {
+    "file": "spring.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        160,
+        0
+      ],
+      [
+        320,
+        0
+      ],
+      [
+        480,
+        0
+      ],
+      [
+        640,
+        0
+      ],
+      [
+        800,
+        0
+      ],
+      [
+        960,
+        0
+      ]
+    ],
+    "wh": [
+      160,
+      240
+    ],
+    "ft": -1
+  },
+  "charge_indicator": {
+    "file": "charge_indicator.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        120,
+        0
+      ]
+    ],
+    "wh": [
+      120,
+      40
+    ],
+    "ft": -1
+  },
+  "buildable_pack": {
+    "file": "buildable_pack.png"
+  },
+  "wrench": {
+    "file": "wrench.png"
+  },
+  "doublescore": {
+    "file": "doublescore.png"
+  },
+  "quintupler": {
+    "file": "quintupler.png"
+  },
+  "overload": {
+    "file": "overload.png"
+  },
+  "ticket": {
+    "file": "ticket.png"
+  },
+  "slowmo": {
+    "file": "slowmo.png"
+  },
+  "cardholder": {
+    "file": "cardholder.png"
+  },
+  "shield_card": {
+    "file": "shield_card.png"
+  },
+  "+ball": {
+    "file": "+ball.png"
+  },
+  "backpack": {
+    "file": "backpack.png"
+  },
+  "slimeball_card": {
+    "file": "slimeball_card.png"
+  },
+  "agile_card": {
+    "file": "agile_card.png"
+  },
+  "bumperball_card": {
+    "file": "bumperball_card.png"
+  },
+  "goldball_card": {
+    "file": "goldball_card.png"
+  },
+  "sellball": {
+    "file": "sellball.png"
+  },
+  "multiball": {
+    "file": "multiball.png"
+  },
+  "bonus_ball": {
+    "file": "bonus_ball.png"
+  },
+  "multiplier": {
+    "file": "multiplier.png"
+  },
+  "launcher": {
+    "file": "launcher.png"
+  },
+  "5xscore": {
+    "file": "5xscore.png"
+  },
+  "platinum": {
+    "file": "platinum.png"
+  },
+  "luckyball_card": {
+    "file": "luckyball_card.png"
+  },
+  "1up_card": {
+    "file": "1up_card.png"
+  },
+  "8ball_card": {
+    "file": "8ball_card.png"
+  },
+  "collection": {
+    "file": "collection.png"
+  },
+  "giveaway": {
+    "file": "giveaway.png"
+  },
+  "reroll_market": {
+    "file": "reroll_market.png"
+  },
+  "reroll_sale": {
+    "file": "reroll_sale.png"
+  },
+  "forget": {
+    "file": "forget.png"
+  },
+  "special": {
+    "file": "special.png"
+  },
+  "rewind": {
+    "file": "rewind.png"
+  },
+  "dupe": {
+    "file": "dupe.png"
+  },
+  "investment": {
+    "file": "investment.png"
+  },
+  "deposit": {
+    "file": "deposit.png"
+  },
+  "shuffle": {
+    "file": "shuffle.png"
+  },
+  "extra_shelf": {
+    "file": "extra_shelf.png"
+  },
+  "broken_chip": {
+    "file": "broken_chip.png"
+  },
+  "debt": {
+    "file": "debt.png"
+  },
+  "brittle": {
+    "file": "brittle.png"
+  },
+  "venture": {
+    "file": "venture.png"
+  },
+  "bonus_mult": {
+    "file": "bonus_mult.png"
+  },
+  "adrenaline": {
+    "file": "adrenaline.png"
+  },
+  "devil": {
+    "file": "devil.png"
+  },
+  "accumulator": {
+    "file": "accumulator.png"
+  },
+  "peak": {
+    "file": "peak.png"
+  },
+  "boost": {
+    "file": "boost.png"
+  },
+  "card_pack": {
+    "file": "card_pack.png"
+  },
+  "card_pack_opening": {
+    "file": "card_pack_opening.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        240,
+        0
+      ],
+      [
+        480,
+        0
+      ],
+      [
+        720,
+        0
+      ],
+      [
+        960,
+        0
+      ],
+      [
+        1200,
+        0
+      ],
+      [
+        1440,
+        0
+      ]
+    ],
+    "wh": [
+      240,
+      360
+    ],
+    "ft": 0.07
+  },
+  "object_pack": {
+    "file": "object_pack.png"
+  },
+  "object_pack_opening": {
+    "file": "object_pack_opening.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        240,
+        0
+      ],
+      [
+        480,
+        0
+      ],
+      [
+        720,
+        0
+      ],
+      [
+        960,
+        0
+      ],
+      [
+        1200,
+        0
+      ],
+      [
+        1440,
+        0
+      ]
+    ],
+    "wh": [
+      240,
+      360
+    ],
+    "ft": 0.07
+  },
+  "epic_pack": {
+    "file": "epic_pack.png"
+  },
+  "epic_pack_opening": {
+    "file": "epic_pack_opening.png",
+    "uvs": [
+      [
+        0,
+        0
+      ],
+      [
+        240,
+        0
+      ],
+      [
+        480,
+        0
+      ],
+      [
+        720,
+        0
+      ],
+      [
+        960,
+        0
+      ],
+      [
+        1200,
+        0
+      ],
+      [
+        1440,
+        0
+      ]
+    ],
+    "wh": [
+      240,
+      360
+    ],
+    "ft": 0.07
+  },
+  "cashback": {
+    "file": "cashback.png"
+  },
+  "useful": {
+    "file": "useful.png"
+  },
+  "pro_mode": {
+    "file": "pro_mode.png"
+  },
+  "extra_showcase": {
+    "file": "extra_showcase.png"
+  },
+  "extra_pack": {
+    "file": "extra_pack.png"
+  }
+}

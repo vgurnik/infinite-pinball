@@ -10,7 +10,7 @@ def scale(texture, new_size):
     size = tuple(max(1, round(value)) for value in new_size)
     if texture.get_size() == size:
         return texture
-    return pygame.transform.smoothscale(texture, size)
+    return pygame.transform.scale(texture, size)
 
 
 def mouse_scale(mouse_pos):

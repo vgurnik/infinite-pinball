@@ -1,7 +1,6 @@
 import random
 from effects import get_functional
 import sprites
-import json
 import pygame
 from config import asset_path
 
@@ -50,23 +49,21 @@ def choose_items(count, pool, rarity_scoring, unique=True, exclude_pool=None):
 
 
 def load_textures(sprite_config):
-    # The design manifest replaces every legacy sprite, preserving its public name.
-    # Original BMPs remain in assets/textures as historical source material.
+    """Load each category atlas once, retaining the original pixel UV coordinates."""
     texture = {}
-    design_dir = asset_path / 'design'
-    with open(design_dir / 'manifest.json', encoding='utf-8') as file:
-        design_assets = json.load(file)
-    for name, spec in design_assets.items():
-        image = pygame.image.load(design_dir / 'textures' / spec['file']).convert_alpha()
-        if 'uvs' in spec:
+    atlases = {}
+    def atlas(filename):
+        if filename not in atlases:
+            atlases[filename] = pygame.image.load(asset_path / 'textures' / filename).convert_alpha()
+        return atlases[filename]
+    for name in sprite_config['simple']:
+        texture[name] = sprites.Sprite(atlas(name + '.bmp'))
+    for name, spec in sprite_config['animated'].items():
+        texture[name] = sprites.AnimatedSprite(atlas(spec['file']), spec['uvs'], spec['wh'], spec.get('ft', -1))
+    for sheet_name in sprite_config['spritesheets']:
+        image = atlas(sheet_name + '.bmp')
+        for name, (uv, wh) in sprite_config['sheet_static'].get(sheet_name, {}).items():
+            texture[name] = sprites.Sprite(image, uv, wh)
+        for name, spec in sprite_config['sheet_animated'].get(sheet_name, {}).items():
             texture[name] = sprites.AnimatedSprite(image, spec['uvs'], spec['wh'], spec.get('ft', -1))
-        else:
-            texture[name] = sprites.Sprite(image)
-    expected = set(sprite_config['simple']) | set(sprite_config['animated'])
-    for section in ('sheet_static', 'sheet_animated'):
-        for sheet in sprite_config[section].values():
-            expected.update(sheet)
-    missing = expected - texture.keys()
-    if missing:
-        raise ValueError('Design manifest is missing sprites: ' + ', '.join(sorted(missing)))
     return texture

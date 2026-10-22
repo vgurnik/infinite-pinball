@@ -131,13 +131,12 @@ class InventoryItem:
     def draw(self, surface):
         if not self.visibility:
             return
+        rect = self.rect
+        shaped = self.properties.get('sprite') in design.SPECIAL_SHAPES
+        if not shaped and self.properties.get('type') != 'buildable':
+            pygame.draw.rect(surface, (4, 9, 20), rect.move(0, 4))
         if self.highlighted:
-            rect = self.rect.inflate(10, 10)
-        else:
-            rect = self.rect
-        pygame.draw.rect(surface, (4, 9, 20), rect.move(0, 4), border_radius=9)
-        if self.highlighted:
-            pygame.draw.rect(surface, design.CYAN, rect.inflate(4, 4), 2, border_radius=10)
+            pygame.draw.rect(surface, design.CYAN, rect.inflate(4, 4), 2)
         # If an image is provided, draw the scaled image.
         if self.sprite:
             if self.properties.get("type") == "buildable":
@@ -147,11 +146,11 @@ class InventoryItem:
                 else:
                     texture_size = self.buildable_sprite.sprites[0].texture.get_size()
                 # scale = self.card_size[0] * 0.5 / texture_size[0]         # if I want to normalize to card size
-                scale = min(rect.width * .65 / texture_size[0], rect.height * .45 / texture_size[1])
+                scale = 2
                 texture_size = (int(texture_size[0] * scale), int(texture_size[1] * scale))
-                self.sprite.draw(surface, rect.topleft, rect.size)
                 self.buildable_sprite.draw(surface, (center[0] - texture_size[0]//2,
                                                      center[1] - texture_size[1]//2), texture_size)
+                self.sprite.draw(surface, rect.topleft, rect.size)
             else:
                 self.sprite.draw(surface, rect.topleft, rect.size)
         else:
@@ -165,8 +164,8 @@ class InventoryItem:
                     color = (100, 255, 100)
                 case _:
                     color = (200, 200, 200)
-            pygame.draw.rect(surface, color, rect, border_radius=5)
-            pygame.draw.rect(surface, (255, 255, 255), rect, 2, border_radius=5)
+            pygame.draw.rect(surface, color, rect)
+            pygame.draw.rect(surface, (255, 255, 255), rect, 2)
             # Draw the item name centered at the top of the card.
             font = pygame.font.Font(fontfile, 20)
             text_surface = multiline_in_rect(loc(self.name), font, rect, (0, 0, 0))
@@ -174,21 +173,6 @@ class InventoryItem:
             y = rect.y + 5
             surface.blit(text_surface, (x, y))
 
-        if self.sprite:
-            # Localized names and prices remain real text, never baked into illustrations.
-            name = loc(self.name)
-            fsize = 15
-            while fsize > 10 and design.font(fsize).size(name)[0] > rect.width - 12:
-                fsize -= 1
-            design.label(surface, name, (rect.centerx, rect.y + 21), fsize, design.TEXT, True)
-            accent = design.RARITY.get(self.properties.get('rarity'), design.CYAN)
-            pygame.draw.line(surface, accent, (rect.x + 10, rect.y + 8), (rect.right - 10, rect.y + 8))
-            rarity = self.properties.get('rarity')
-            if rarity:
-                spec = game_context.game.config.rarities.get(self.properties.get('type'), {}).get(rarity)
-                if spec:
-                    design.label(surface, loc(spec['name']), (rect.centerx, rect.bottom - 15),
-                                 11, accent, True)
 
         if self.active:
             max_left = 0
@@ -477,17 +461,10 @@ class PlayerInventory(Inventory):
                 self.context.set_visibility(True)
 
     def draw(self, surface):
-        font = pygame.font.Font(fontfile, 25)
         if self.deletion_zone is not None:
-            alpha_surface = pygame.Surface(self.deletion_zone.size, pygame.SRCALPHA)
-            alpha_surface.fill((0, 0, 0, 0))
-            design.panel(alpha_surface, alpha_surface.get_rect(), design.RED)
-            text_surface = multiline(loc("ui.text.sell_zone"), font, design.RED, justification=1)
-            alpha_surface.blit(text_surface, ((self.deletion_zone.width - text_surface.get_width()) / 2,
-                                              (self.deletion_zone.height - text_surface.get_height()) / 2))
-            surface.blit(alpha_surface, self.deletion_zone.topleft)
-
-            font = pygame.font.Font(fontfile, 16)
-            fullness = multiline(f"{len(self.items)} / {self.max_size}", font, (255, 255, 255, 255), justification=1)
-            surface.blit(fullness, (self.position.x, self.position.y - 20))
+            design.panel(surface, self.deletion_zone, design.RED)
+            caption = design.lines(loc('ui.text.sell_zone'), 26, design.RED)
+            surface.blit(caption, caption.get_rect(center=self.deletion_zone.center))
+            design.label(surface, f'{len(self.items)} / {self.max_size}',
+                         (self.position.x, self.position.y - 20), 16)
         super().draw(surface)

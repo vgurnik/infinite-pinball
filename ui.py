@@ -14,7 +14,7 @@ class Button:
         self.color = color
         self.caption = text
         self.font_size = font_size
-        self.text = font.render(text, True, design.TEXT)
+        self.text = font.render(text, False, design.TEXT)
         self.button = self.text.get_rect()
         if size != "auto":
             self.button.size = size
@@ -43,11 +43,9 @@ class Button:
         rect = self.button.inflate(20, 10)
         surface.blit(design.button_texture(rect.size, accent, self.is_hovered() and not disabled,
                                           self.pressed, disabled), rect)
-        size = min(self.font_size, 27)
-        while size > 12 and design.font(size).size(self.caption)[0] > rect.width - 18:
-            size -= 1
-        design.label(surface, self.caption, rect.move(0, 2 if self.pressed else 0).center,
-                     size, design.MUTED if disabled else design.TEXT, True)
+        caption = design.fitted(self.caption, 28, rect.width - 18,
+                                design.MUTED if disabled else design.TEXT)
+        surface.blit(caption, caption.get_rect(center=rect.move(0, 2 if self.pressed else 0).center))
 
 
 class Ui:
@@ -83,47 +81,34 @@ class Ui:
 
     def draw(self, surface):
         game = game_context.game
-        font = design.font(19)
-        ui_surface = pygame.Surface((self.config.ui_width, self.config.screen_height))
+        if not hasattr(self, '_surface'):
+            self._surface = pygame.Surface((self.config.ui_width, self.config.screen_height))
+        ui_surface = self._surface
         ui_surface.fill(design.INK)
         design.panel(ui_surface, (0, 0, self.config.ui_width, self.config.screen_height - 8))
         design.panel(ui_surface, (8, 5, self.config.ui_width - 16, 130))
-        design.label(ui_surface, 'INFINITE / PINBALL', (15, 682), 17, design.MUTED)
+        design.label(ui_surface, 'INFINITE / PINBALL', (15, 682), 18, design.MUTED)
+        req = int(game.score_needed) if game.score_needed == int(game.score_needed) else game.score_needed
         if self.mode in ['round', 'round_finishable', 'results']:
+            if self.mode == 'round_finishable': self.play_button.draw(ui_surface)
             ratio = min(1, max(0, game.round_instance.score / max(1, game.score_needed)))
-            pygame.draw.rect(ui_surface, design.EDGE, (14, 134, 252, 3), border_radius=1)
-            if ratio:
-                pygame.draw.rect(ui_surface, design.CYAN, (14, 134, round(252 * ratio), 3), border_radius=1)
-        req = int(game.score_needed) if (game.score_needed == int(game.score_needed)) else game.score_needed
-        if self.mode in ['round', 'round_finishable', 'results']:
-            if self.mode == 'round_finishable':
-                self.play_button.draw(ui_surface)
-            score = game.round_instance.score
-            min_score_text = font.render(format_text("ui.text.req_score", req), True, (255, 255, 255))
-            score_text = font.render(format_text("ui.text.score", score), True, (255, 255, 255))
-            ui_surface.blit(score_text, self.config.ui_score_pos)
-            ui_surface.blit(min_score_text, self.config.ui_min_score_pos)
-
+            pygame.draw.rect(ui_surface, design.EDGE, (14, 134, 252, 4))
+            if ratio: pygame.draw.rect(ui_surface, design.CYAN, (14, 134, round(252 * ratio), 4))
+            design.label(ui_surface, format_text('ui.text.score', game.round_instance.score), self.config.ui_score_pos, 22)
+            design.label(ui_surface, format_text('ui.text.req_score', req), self.config.ui_min_score_pos, 22)
         elif self.mode in ['shop', 'field_modification']:
             self.play_button.draw(ui_surface)
             self.field_button.draw(ui_surface)
-            if self.mode == 'shop':
-                self.reroll_button.draw(ui_surface, game.money < game.reroll_cost)
-            score_text = font.render(format_text("ui.text.next_score", req), True, (255, 255, 255))
-            ui_surface.blit(score_text, self.config.ui_min_score_pos)
-
-        round_text = font.render(format_text("ui.text.round", game.round + 1),
-                                 True, design.VIOLET)
-        ui_surface.blit(round_text, self.config.ui_round_pos)
-        money_text = font.render(format_text("$ {}", game.money), True, design.GOLD)
-        ui_surface.blit(money_text, self.config.ui_money_pos)
-        basemult_text = font.render(format_text("x{}", game.flags["base_mult"]), True, design.CYAN)
-        ui_surface.blit(basemult_text, (230, 276))
-        design.label(ui_surface, loc('design.inventory'), (60, 280), 14, design.MUTED)
+            if self.mode == 'shop': self.reroll_button.draw(ui_surface, game.money < game.reroll_cost)
+            design.label(ui_surface, format_text('ui.text.next_score', req), self.config.ui_min_score_pos, 22)
+        design.label(ui_surface, format_text('ui.text.round', game.round+1), self.config.ui_round_pos, 22, design.VIOLET)
+        design.label(ui_surface, format_text('$ {}', game.money), self.config.ui_money_pos, 22, design.GOLD)
+        design.label(ui_surface, format_text('x{}', game.flags['base_mult']), (230, 276), 22, design.CYAN)
+        design.label(ui_surface, loc('design.inventory'), (60, 280), 16, design.MUTED)
         surface.blit(ui_surface, self.position)
         if self.mode in ['round', 'round_finishable', 'field_modification']:
-            design.label(surface, loc('design.controls'), (690, 702), 15, design.MUTED, True)
-            design.label(surface, loc('design.effects'), (1064, 20), 15, design.MUTED)
+            design.label(surface, loc('design.controls'), (690, 702), 16, design.MUTED, True)
+            design.label(surface, loc('design.effects'), (1064, 20), 16, design.MUTED)
         self.context.draw(surface)
 
     def update(self, _dt):

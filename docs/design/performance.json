@@ -1,0 +1,24 @@
+{
+  "before": {
+    "frames": 180,
+    "median_ms": 70.69644998409785,
+    "p95_ms": 149.43579997634515,
+    "mean_ms": 82.81595499946788,
+    "cpu_fps": 12.074967921415933
+  },
+  "after": {
+    "frames": 180,
+    "median_ms": 4.436049988726154,
+    "p95_ms": 5.00629999442026,
+    "mean_ms": 4.342485003548467,
+    "cpu_fps": 230.28289082929444
+  },
+  "window": {
+    "frames": 300,
+    "median_ms": 3.15654999576509,
+    "p95_ms": 3.597399976570159,
+    "mean_ms": 3.2077620013539367,
+    "cpu_fps": 311.74382624955297
+  },
+  "notes": "Uncapped render-only CPU benchmark; 1280x720, five cards, three balls, moving flipper, isolated saves. Before/after use SDL dummy; window uses real Windows video. Not a full gameplay FPS guarantee."
+}

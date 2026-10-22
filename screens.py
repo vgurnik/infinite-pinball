@@ -52,7 +52,7 @@ def overlay_menu(screen, title, options):
                         selected = i
 
         if title == 'ui.text.main':
-            design.menu_chrome(screen, loc(title), main=True)
+            design.menu_chrome(screen, loc(title), main=True, option_count=len(options))
         else:
             screen.blit(frozen, (0, 0))
             screen.blit(overlay, (0, 0))
@@ -94,16 +94,19 @@ def open_pack(items, start, kind, amount, opening_sprite):
     opening_effect = AnimatedEffect(game.display, game.screen_size)
     design.background(game.screen)
 
-    header = big_font.render(loc("ui.text.shop"), True, design.TEXT)
+    header = big_font.render(loc("ui.text.shop"), False, design.TEXT)
     game.screen.blit(header, (game.config.shop_pos[0] + 50, game.config.shop_pos[1]))
     game.ui.draw(game.screen)
     game.ui.update(dt)
     game.inventory.update(dt)
     game.inventory.draw(game.screen)
-    opening_inventory.draw(game.screen)
     game.sound.play('tear')
-    opening_effect.start(game.screen, opening_sprite, (start.x - 3, start.y - 23),
-                         (126, 188))
+    opening_effect.start(game.screen, opening_sprite, (start.x, start.y - 20),
+                         (120, 180))
+    for item in opening_inventory.items:
+        item.pos = start.copy()
+        item.rect.topleft = start
+    opening_inventory.recalculate_targets()
     clock.tick(game.config.fps)
     dt = 0
     while taken < amount:
@@ -138,7 +141,7 @@ def open_pack(items, start, kind, amount, opening_sprite):
 
         design.background(game.screen)
 
-        header = big_font.render(loc("ui.text.shop"), True, design.TEXT)
+        header = big_font.render(loc("ui.text.shop"), False, design.TEXT)
         game.screen.blit(header, (game.config.shop_pos[0] + 50, game.config.shop_pos[1]))
         game.ui.draw(game.screen)
         game.ui.update(dt)
@@ -155,9 +158,9 @@ def open_pack(items, start, kind, amount, opening_sprite):
         opening_inventory.draw(opening_surface)
         if kind == 'oneof':
             pack_header = big_font.render(loc("ui.text.take").format(taken, amount),
-                                          True, design.TEXT)
+                                          False, design.TEXT)
         else:
-            pack_header = big_font.render(loc("ui.text.take_all"), True, design.TEXT)
+            pack_header = big_font.render(loc("ui.text.take_all"), False, design.TEXT)
         opening_surface.blit(pack_header, (opening_inventory.position[0] + (opening_inventory.width -
                                                                             pack_header.get_width()) / 2,
                                            opening_inventory.position[1] - 50))
@@ -183,35 +186,35 @@ def settings_menu():
         lang_reload = False
         design.background(game.screen)
         design.panel(game.screen, (350, 80, 580, 390))
-        pref_text = font.render(loc("ui.text.settings"), True, design.TEXT)
+        pref_text = font.render(loc("ui.text.settings"), False, design.TEXT)
         resolution_text = font.render(loc("ui.settings.resolution").format(
-            game.config.resolutions[resolution_index]), True, design.TEXT)
+            game.config.resolutions[resolution_index]), False, design.TEXT)
         fullscreen_text = font.render(loc("ui.settings.fullscreen").format(
             loc("ui.settings." + ('on' if game.config.fullscreen else 'off'))),
-            True, design.TEXT)
+            False, design.TEXT)
         lang_text = font.render(loc("ui.settings.language").format(
-            loc("lang_name")), True, design.TEXT)
+            loc("lang_name")), False, design.TEXT)
         debug_text = font.render(loc("ui.settings.debug").format(
             loc("ui.settings." + ('on' if game.debug_mode else 'off'))),
-            True, design.TEXT)
-        back_text = font.render(loc("ui.settings.back"), True, design.TEXT)
+            False, design.TEXT)
+        back_text = font.render(loc("ui.settings.back"), False, design.TEXT)
         match options[selected_option]:
             case "resolution":
                 resolution_text = bigger_font.render(loc("ui.settings.resolution").format(
-                    game.config.resolutions[resolution_index]), True, design.GOLD)
+                    game.config.resolutions[resolution_index]), False, design.GOLD)
             case "fullscreen":
                 fullscreen_text = bigger_font.render(loc("ui.settings.fullscreen").format(
                     loc("ui.settings." + ('on' if game.config.fullscreen else 'off'))),
-                    True, design.GOLD)
+                    False, design.GOLD)
             case "language":
                 lang_text = bigger_font.render(loc("ui.settings.language").format(
-                    loc("lang_name")), True, design.GOLD)
+                    loc("lang_name")), False, design.GOLD)
             case "debug_mode":
                 debug_text = bigger_font.render(loc("ui.settings.debug").format(
-                    loc("ui.settings." + ('on' if game.debug_mode else 'off'))), True,
+                    loc("ui.settings." + ('on' if game.debug_mode else 'off'))), False,
                     design.GOLD)
             case "back":
-                back_text = bigger_font.render(loc("ui.settings.back"), True, design.GOLD)
+                back_text = bigger_font.render(loc("ui.settings.back"), False, design.GOLD)
 
         game.screen.blit(pref_text, (game.config.screen_width // 2 - pref_text.get_width() // 2, 100))
         game.screen.blit(resolution_text, (game.config.screen_width // 2 - resolution_text.get_width() // 2, 200))
@@ -364,7 +367,7 @@ def round_results_overlay(score, min_score):
             loc("ui.message.return_lose")
         ]
         for i, line in enumerate(texts):
-            txt = font.render(line, True, design.RED)
+            txt = font.render(line, False, design.RED)
             game.screen.blit(txt, (overlay.get_width() // 2 - txt.get_width() // 2 + game.config.ui_width,
                                    150 + i * 45))
         save(delete=True)
@@ -388,9 +391,9 @@ def round_results_overlay(score, min_score):
             texts.insert(3, format_text("{}: ${}", tag, add))
         for i, line in enumerate(texts):
             if i == 0:
-                txt = font.render(line, True, design.CYAN)
+                txt = font.render(line, False, design.CYAN)
             else:
-                txt = font.render(line, True, design.TEXT)
+                txt = font.render(line, False, design.TEXT)
             game.screen.blit(txt, (overlay.get_width() // 2 - txt.get_width() // 2 + game.config.ui_width,
                                    150 + i * 45))
         save()

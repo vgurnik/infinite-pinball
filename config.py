@@ -5,7 +5,7 @@ import pygame
 
 
 asset_path = Path(__file__).resolve().with_name("assets")
-fontfile = asset_path.joinpath('lang/Exo2.ttf')
+fontfile = asset_path.joinpath('lang/TDATextCondensed.ttf')
 
 
 class Config:

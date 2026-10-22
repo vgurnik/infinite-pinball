@@ -195,7 +195,7 @@ class PinballRound:
         if game.debug_mode:
             # Draw the FPS counter.
             font = pygame.font.Font(fontfile, 24)
-            fps_text = font.render(f"FPS: {int(self.real_fps)}", True, (255, 255, 255))
+            fps_text = font.render(f"FPS: {int(self.real_fps)}", False, (255, 255, 255))
             self.screen.blit(fps_text, (game.screen_size[0] - fps_text.get_width() - 10, 10))
 
         display_screen(self.screen)

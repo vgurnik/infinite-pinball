@@ -103,7 +103,7 @@ class PinballGame:
                 shop.add_item(InventoryItem(properties=item, sprite=self.textures.get(item.get("sprite")),
                                             target_position=(self.config.shop_pos_packs[0] + (
                                                     2 * i - shop_size[3]) * 65, self.config.shop_pos_packs[1]),
-                                            card_size=(123, 163)))
+                                            card_size=(120, 160)))
             self.callback("shop_create", arbiters=[shop])
         else:
             shop = _shop
@@ -236,12 +236,12 @@ class PinballGame:
 
             design.shop_chrome(self.screen)
             big_font = pygame.font.Font(fontfile, 36)
-            header = big_font.render(loc("ui.text.shop"), True, (255, 255, 255))
+            header = big_font.render(loc("ui.text.shop"), False, (255, 255, 255))
             self.screen.blit(header, (self.config.shop_pos[0] + 50, self.config.shop_pos[1]))
 
             if message:
                 font = pygame.font.Font(fontfile, 24)
-                msg_text = font.render(message, True, (0, 255, 0))
+                msg_text = font.render(message, False, (0, 255, 0))
                 self.screen.blit(msg_text, (self.config.shop_pos_effects[0], self.config.shop_pos_effects[1] + 200))
 
             shop.update(dt)

@@ -71,7 +71,9 @@ class Field:
         self.space.step(dt)
 
     def draw(self):
-        field_surface = pygame.Surface((self.config.screen_width, self.config.screen_height), pygame.SRCALPHA)
+        if not hasattr(self, '_draw_surface'):
+            self._draw_surface = pygame.Surface((self.config.field_size[0] + 60, self.config.screen_height), pygame.SRCALPHA)
+        field_surface = self._draw_surface
         field_surface.fill((0, 0, 0, 0))
         if game_context.game.debug_mode:
             self.space.debug_draw(pymunk.pygame_util.DrawOptions(field_surface))

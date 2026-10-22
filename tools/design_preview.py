@@ -85,5 +85,13 @@ for i, item in enumerate(game.config.shop_items['card'] + game.config.shop_items
     card = InventoryItem(item, game.textures.get(item.get('sprite')), (15 + i % 10 * 126, 15 + i // 10 * 194))
     card.draw(surface)
 pygame.image.save(surface, OUT / 'cards.png')
+storyboard = pygame.Surface((1280, 900))
+design.background(storyboard)
+for row, name in enumerate(('card_pack_opening','object_pack_opening','epic_pack_opening')):
+    for frame, sprite in enumerate(game.textures[name].sprites):
+        rect = pygame.Rect(10 + frame*180, row*300 + 22, 120, 180)
+        sprite.draw(storyboard, rect.topleft, rect.size)
+        design.label(storyboard, str(frame+1), (rect.centerx, rect.bottom+18), 18, design.MUTED, True)
+pygame.image.save(storyboard, OUT / 'packs-opening.png')
 pygame.quit()
 print(f'Previews saved to {OUT}')

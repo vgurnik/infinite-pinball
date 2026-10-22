@@ -63,7 +63,15 @@ class Sprite:
         texture = self._scaled[size]
         texture.set_alpha(alpha)
         if angle != 0:
-            rotated = pygame.transform.rotozoom(texture, round(angle), 1)
+            rotation_key = (size, round(angle))
+            if not hasattr(self, '_rotated'):
+                self._rotated = {}
+            if rotation_key not in self._rotated:
+                if len(self._rotated) >= 128:
+                    self._rotated.clear()
+                self._rotated[rotation_key] = pygame.transform.rotate(texture, round(angle))
+            rotated = self._rotated[rotation_key]
+            rotated.set_alpha(alpha)
             position = rotated.get_rect(center=position)
             surface.blit(rotated, position)
         else:

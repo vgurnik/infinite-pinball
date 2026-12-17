@@ -11,7 +11,7 @@ fontfile = asset_path.joinpath('lang/TDATextCondensed.ttf')
 class Config:
     def __init__(self, old=None):
 
-        appdata_path = os.path.join(os.getenv('APPDATA'), "Infinite Pinball")
+        appdata_path = os.path.join(os.getenv('APPDATA') or Path.home() / '.local' / 'share', "Infinite Pinball")
         if not os.path.exists(appdata_path):
             os.makedirs(appdata_path)
 
@@ -23,6 +23,10 @@ class Config:
         self.langs = ["en", "ru"]
         self.lang = self.langs[1]
         self.base_resolution = (1280, 720)
+        if not isinstance(self.resolutions, list):
+            self.resolutions = []
+        if self.base_resolution not in self.resolutions:
+            self.resolutions.append(self.base_resolution)
 
         if old is not None:
             self.fullscreen = old.fullscreen
@@ -171,3 +175,9 @@ class Config:
         }
         self.ui_deletion_pos = (self.field_pos[0] + self.field_size[0] + 20,
                                 self.screen_height - self.ui_deletion_size[1] - 10)
+
+    def score_for_round(self, round_number):
+        if round_number < len(self.min_score):
+            return self.min_score[round_number]
+        extra = round_number - len(self.min_score)
+        return self.min_score[-1] * (10 + 2 * extra) ** (extra + 1)

@@ -60,3 +60,20 @@ pyinstaller main.spec
 - Should probably be able to sell/use cards while opening packs
 - Need to save current shop / current field
 - Probably add seeds for shops
+### Development and regression tests
+
+Python 3.11 is the verified environment. Pymunk is pinned to 6.11.1 because
+this version of the game uses the `Space.add_collision_handler` API.
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python -m pip install -r requirements-dev.txt
+.\.venv\Scripts\python -m pytest -q
+.\.venv\Scripts\python main.py
+```
+
+Tests use SDL dummy video/audio drivers and isolated saves. They exercise real
+Pygame assets and Pymunk physics; no desktop window or personal save is needed.
+Temporary test data is written to `.pytest_tmp/`.
+
+See [AUDIT.md](AUDIT.md) for findings, verification scope and remaining limitations.

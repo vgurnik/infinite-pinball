@@ -3,7 +3,7 @@ import math
 import pygame
 from game_effects import AnimatedEffect
 from inventory import InventoryItem, PackInventory
-from utils.textures import mouse_scale, display_screen
+from utils.textures import mouse_scale, display_screen, create_display
 from utils.text import format_text, loc
 from ui import Button, Ui
 from inventory import PlayerInventory
@@ -273,6 +273,8 @@ def settings_menu():
                             case "back":
                                 pref_running = False
                 case pygame.MOUSEBUTTONDOWN:
+                    if event.button != 1:
+                        continue
                     _, mouse_y = mouse_scale(event.pos)
                     if 200 <= mouse_y <= 230:
                         selected_option = 0
@@ -284,6 +286,8 @@ def settings_menu():
                         selected_option = 3
                     elif 400 <= mouse_y <= 430:
                         selected_option = 4
+                    else:
+                        continue
                     match options[selected_option]:
                         case "resolution":
                             resolution_index = (resolution_index + 1) % len(game.config.resolutions)
@@ -314,15 +318,12 @@ def settings_menu():
                         selected_option = 4
         if lang_reload:
             ui_mode = game.ui.mode
-            items = game.inventory.items
-            game.field = Field()
             game.ui = Ui()
             game.ui.change_mode(ui_mode)
-            game.inventory = PlayerInventory()
-            game.inventory.items = items
+            if game.round_instance is not None:
+                game.round_instance.ui = game.ui
         if screen_reload:
-            game.display = pygame.display.set_mode(game.screen_size, (pygame.FULLSCREEN
-                                                                      if game.config.fullscreen else 0))
+            game.display = create_display(game.config, game.screen_size)
         display_screen(game.screen)
     save_pref()
 

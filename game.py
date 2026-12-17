@@ -4,7 +4,7 @@ import pygame
 import design
 
 from utils.misc import load_textures, choose_items
-from utils.textures import mouse_scale, display_screen
+from utils.textures import mouse_scale, display_screen, create_display
 from utils.text import format_text, loc
 from config import Config, asset_path, fontfile
 from field import Field
@@ -18,7 +18,6 @@ from game_objects import GameObject
 import effects
 import save_system
 
-
 class PinballGame:
     def __init__(self):
         pygame.init()
@@ -27,8 +26,7 @@ class PinballGame:
         self.screen_size = self.config.base_resolution
         self.debug_mode = self.config.debug_mode
         save_system.load_pref(self)
-        self.display = pygame.display.set_mode((self.config.screen_width, self.config.screen_height),
-                                               (pygame.FULLSCREEN if self.config.fullscreen else 0))
+        self.display = create_display(self.config, self.screen_size)
         self.screen = pygame.Surface(self.config.base_resolution, pygame.SRCALPHA)
 
         with open(asset_path.joinpath('config/sprites.json')) as file:
@@ -38,11 +36,11 @@ class PinballGame:
         icon = self.textures['goldball'].texture
         pygame.display.set_icon(icon)
 
-        self.flags = self.config.start_flags
+        self.flags = self.config.start_flags.copy()
         self.reroll_cost = self.flags['reroll_start_cost']
         self.money = 0
         self.round = 0
-        self.score_needed = self.config.min_score[self.round]
+        self.score_needed = self.config.score_for_round(self.round)
         self.immediate = {}
         self.real_fps = 0
         self.cont = False
@@ -362,15 +360,16 @@ class PinballGame:
                 self.money = 0
                 continue
             if choice in ["ui.button.start", "ui.button.continue"]:
-                self.config = Config(self.config)
                 if choice == "ui.button.start":
+                    self.config = Config(self.config)
+                    self.ui = Ui()
                     continue_from = None
                     self.inventory = PlayerInventory()
                     self.field = Field()
-                    self.flags = self.config.start_flags
+                    self.flags = self.config.start_flags.copy()
                     self.money = 0
                     self.round = 0
-                self.score_needed = self.config.min_score[self.round]
+                    self.score_needed = self.config.score_for_round(self.round)
                 while True:
                     if continue_from is None or continue_from in ['round', 'round_finishable']:
                         continue_from = None
@@ -390,11 +389,7 @@ class PinballGame:
                     if continue_from is None or continue_from == 'results':
                         self.round += 1
                     continue_from = None
-                    if self.round < len(self.config.min_score):
-                        self.score_needed = self.config.min_score[self.round]
-                    else:
-                        self.score_needed = self.config.min_score[-1] * (10 + 2 * (self.round - len(
-                            self.config.min_score))) ** (self.round - len(self.config.min_score) + 1)
+                    self.score_needed = self.config.score_for_round(self.round)
                     shop = None
                     self.reroll_cost = self.flags['reroll_start_cost']
                     while result in ['win', 'back']:

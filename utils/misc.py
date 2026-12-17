@@ -24,27 +24,19 @@ def choose_items(count, pool, rarity_scoring, unique=True, exclude_pool=None):
     for item in pool:
         if item["rarity"] in rarity_scoring and _is_allowed(item) and item["name"] not in (exclude_pool or []):
             rarity_pools[item["rarity"]].append(item)
-    for rarity in list(rarity_pools.keys()):
-        if len(rarity_pools[rarity]) == 0:
-            del rarity_pools[rarity]
-    weights = [rarity_scoring[rarity]["value"] for rarity in rarity_pools]
-    weights = [sum(weights[:i])/sum(weights) for i in range(1, len(weights)+1)]
+    rarity_pools = {rarity: items for rarity, items in rarity_pools.items()
+                    if items and rarity_scoring[rarity]["value"] > 0}
     items = []
     for _ in range(count):
-        rnd = random.random()
-        for i, w in enumerate(weights):
-            if rnd <= w:
-                rarity = list(rarity_pools.keys())[i]
-                break
+        if not rarity_pools:
+            break
+        rarity = random.choices(list(rarity_pools),
+                                weights=[rarity_scoring[r]["value"] for r in rarity_pools])[0]
         items.append(random.choice(rarity_pools[rarity]))
         if unique:
             rarity_pools[rarity].remove(items[-1])
             if len(rarity_pools[rarity]) == 0:
                 del rarity_pools[rarity]
-                weights = [rarity_scoring[rarity]["value"] for rarity in rarity_pools.keys()]
-                if len(weights) == 0:
-                    return items
-                weights = [sum(weights[:i])/sum(weights) for i in range(1, len(weights)+1)]
     return items
 
 

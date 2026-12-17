@@ -7,7 +7,8 @@ def effect(sell_for, arbiters=None, card=None):
         return False
     for ball in game.round_instance.active_balls[:]:
         game.round_instance.active_balls.remove(ball)
-        game.field.balls.remove(ball)
+        if ball in game.field.balls:
+            game.field.balls.remove(ball)
         ball.remove(game.field.space)
         game.money += sell_for
         return True

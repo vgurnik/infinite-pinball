@@ -77,7 +77,7 @@ class Ball(GameObject):
         self.shape.parent = self
         self.shape.type = 'ball'
         self.shape.elasticity = self.config.get("force", 0.95)
-        self.shape.friction = 0.9
+        self.shape.friction = self.config.get("friction", 0.9)
         self.shape.collision_type = 1  # for collisions
         space.add(self.body, self.shape)
 
@@ -223,6 +223,7 @@ class Flipper(GameObject):
                 self.active_angle = math.radians(config.right_flipper_active_angle)
 
             pivot = pymunk.PinJoint(space.static_body, self.body, pivot_point, pivot_anchor)
+            self.pivot = pivot
             pivot.error_bias = 0
             space.add(pivot)
             self.body.angle = self.default_angle
@@ -249,6 +250,7 @@ class Flipper(GameObject):
         self.snap()
 
     def destroy(self):
+        self.space.remove(self.pivot)
         self.space.remove(self.limit_joint)
         self.space.remove(self.spring)
         self.space.remove(self.body, self.shape)

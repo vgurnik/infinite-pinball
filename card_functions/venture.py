@@ -11,15 +11,19 @@ def effect(chance, arbiters=None, card=None):
                 new_ball = Ball(game.config.objects_settings["ball"]["golden_ball"], game.config.ball_start,
                                 game.textures.get(game.config.objects_settings["ball"]["golden_ball"]["texture"]))
                 game.round_instance.active_balls.remove(ball)
-                game.field.balls.remove(ball)
+                persistent = ball in game.field.balls
+                if persistent:
+                    game.field.balls.remove(ball)
                 ball.remove(game.field.space)
                 game.round_instance.active_balls.append(new_ball)
-                game.field.balls.append(new_ball)
+                if persistent:
+                    game.field.balls.append(new_ball)
                 new_ball.activate(game.field.space, ball.body.position)
                 new_ball.body.velocity = ball.body.velocity
             else:
                 game.round_instance.active_balls.remove(ball)
-                game.field.balls.remove(ball)
+                if ball in game.field.balls:
+                    game.field.balls.remove(ball)
                 ball.remove(game.field.space)
             return True
     return False

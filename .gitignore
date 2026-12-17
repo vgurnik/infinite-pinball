@@ -5,3 +5,5 @@
 /build/
 /dist/
 .design-preview/
+.venv
+.design-preview/

@@ -282,6 +282,7 @@ class PinballRound:
             if len(self.active_balls) == 0 and not self.recharge():
                 exit_option = "round_over"
                 self.running = False
+                break
 
             # Ramp gate control.
             all_launched = True
@@ -359,6 +360,8 @@ class PinballRound:
 
         for applied_effect in self.applied_cards.items:
             applied_effect.end_use()
+        self.applied_cards.items.clear()
+        self.running = False
         for ball in self.active_balls:
             ball.remove(self.field.space)
         save()

@@ -58,7 +58,7 @@ class InventoryItem:
                     break
         else:
             self.active = True
-            self.duration = max(e["duration"] for e in self.effects)
+            self.duration = max((e["duration"] for e in self.effects), default=0)
             return True
         for effect in called:
             if not effects.recall(effect, card=self):
@@ -76,7 +76,12 @@ class InventoryItem:
     def add(self, negative=None):
         """activate all usage:passive trigger:use"""
         if negative is None:
-            return self.sell(negative=True) and self.sell(negative=False)
+            if not self.add(negative=False):
+                return False
+            if self.add(negative=True):
+                return True
+            self.sell(negative=False)
+            return False
         called = []
         for effect in self.effects:
             if negative and effect["is_negative"] or not negative and not effect["is_negative"]:
@@ -303,6 +308,7 @@ class PlayerInventory(Inventory):
 
     def recalculate_targets(self):
         if len(self.items) == 0:
+            self.chosen_item = None
             return
         if self.chosen_item and self.chosen_item >= len(self.items):
             if len(self.items) == 0:
@@ -327,6 +333,7 @@ class PlayerInventory(Inventory):
             return False
         if len(self.items) < self.max_size:
             if not item.add(negative=True):
+                item.sell(negative=False)
                 return False
             super().add_item(item)
             self.recalculate_targets()
@@ -337,6 +344,8 @@ class PlayerInventory(Inventory):
         return False
 
     def remove_item(self, item: InventoryItem):
+        if item not in self.items:
+            return False
         if self.explicit:
             super().remove_item(item)
             self.recalculate_targets()
@@ -411,17 +420,24 @@ class PlayerInventory(Inventory):
                 if event.key == pygame.K_LSHIFT:
                     return {"try_using": self.items[self.chosen_item]}
             if event.key == pygame.K_q:
-                if self.chosen_item is None and len(self.items) > 0:
+                if not self.items:
+                    self.chosen_item = None
+                elif self.chosen_item is None:
                     self.chosen_item = 0
                 else:
                     self.chosen_item = (self.chosen_item - 1) % len(self.items)
             if event.key == pygame.K_e:
-                if self.chosen_item is None and len(self.items) > 0:
+                if not self.items:
+                    self.chosen_item = None
+                elif self.chosen_item is None:
                     self.chosen_item = len(self.items) - 1
                 else:
                     self.chosen_item = (self.chosen_item + 1) % len(self.items)
             self.recalculate_targets()
         elif event.type == pygame.MOUSEWHEEL:
+            if not self.items:
+                self.chosen_item = None
+                return None
             if event.y > 0:
                 if self.chosen_item is None and len(self.items) > 0:
                     self.chosen_item = 0

@@ -81,18 +81,18 @@ def test_translucent_vacancies_and_partial_extra_row(game):
     inv.resize(2, 'columns')
     hand(game, 'cardholder', 'metal', 'amp', 'plus')
     rects = inv.slot_rects()
-    assert len(rects) == 17 and len({rect.x for rect in rects}) == 3
-    assert all(rect.bottom <= inv.position.y + inv.height for rect in rects)
+    assert len(rects) == 17
+    assert inv.capacities() == [6, 6, 5]
+    assert inv.layout() == [4, 0, 0]
+    assert rects[3].bottom == inv.position.y + inv.height
+    assert all(rect.bottom <= inv.position.y + inv.height + 8 for rect in rects)
     surface = pygame.Surface(game.screen.get_size(), pygame.SRCALPHA)
     inv.draw_grid(surface)
     assert 0 < max(pygame.image.tobytes(surface, 'RGBA')[3::4]) < 80
-    for column in range(3):
-        slots = rects[column::3]
-        count = len(inv.items[column::3])
-        # Each empty band has a single plus on its central vertical axis.
-        samples = (surface.get_at((slots[0].centerx, y)).a
-                   for y in range(slots[count-1].bottom, slots[-1].bottom))
-        assert sum(alpha > 60 for alpha in samples) == (len(slots)-count)*7
+    for slot in rects[len(inv.items):]:
+        # Full-height columns use a small tick per free slot, others show a plus.
+        y = slot.top if slot.h < 18 else slot.centery
+        assert surface.get_at((slot.centerx,y)).a > 60
 
 
 def test_readouts_do_not_trigger_callbacks_or_rng(game):

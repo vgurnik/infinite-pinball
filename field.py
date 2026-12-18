@@ -3,6 +3,9 @@ from copy import deepcopy
 import pymunk
 import pymunk.pygame_util
 import game_objects
+import hardware
+import design
+import math
 from game_effects import draw_aura
 from static_objects import StaticObjects
 import game_context
@@ -37,6 +40,10 @@ class Field:
                 bumper_def["pos"] = obj["pos"]
                 bumper = game_objects.Pin(self.space, bumper_def, sprite=game.textures.get(bumper_def["texture"]))
                 self.objects.append(bumper)
+            elif obj['type'] == 'device':
+                definition = dict(self.config.objects_settings['device'][obj['class']], pos=obj['pos'],
+                                  angle=obj.get('angle', 0))
+                self.objects.append(game_objects.Device(self.space, definition, game.textures[definition['texture']]))
             elif obj["type"] == "flipper":
                 flipper_def = deepcopy(self.config.objects_settings["flipper"][obj["class"]])
                 flipper_def["pos"] = obj["pos"]
@@ -58,6 +65,10 @@ class Field:
 
         self.hovered_item = None
         self._hovered_object = None
+        self.placement = None
+        self.direction = 0
+        for obj in self.objects:
+            hardware.initialize(self, obj)
 
     @property
     def hovered_object(self):
@@ -86,15 +97,19 @@ class Field:
         draw_lf = True
         draw_rf = True
 
-        for obj in self.objects[:]:
-            if obj not in [self.left_flipper, self.right_flipper]:
+        for obj in self.objects:
+            hardware.halo(obj, field_surface)
+            if obj.config.get('background'):
+                obj.draw(field_surface)
+        for obj in self.objects:
+            if obj.shape.type != 'flipper' and not obj.config.get('background'):
                 obj.draw(field_surface)
 
         self.hovered_object = None
         if self.hovered_item:
             allowed = True
             props = self.hovered_item.properties
-            pos = self.hovered_item.pos - self.hovered_item.offset - self.position
+            pos = self.cursor(self.hovered_item)
             if props["object_type"] == "flipper":
                 config = deepcopy(self.config.objects_settings["flipper"][props["class"]])
                 config["pos"] = list(pos)
@@ -123,7 +138,19 @@ class Field:
                                                           sprite=self.textures.get(config.get("texture")))
                 if not self._try_placing(self.hovered_item):
                     allowed = False
+                hardware.halo(self.hovered_object, field_surface, True)
                 self.hovered_object.draw(field_surface, allowed)
+            elif props['object_type'] == 'device':
+                spec = dict(self.config.objects_settings['device'][props['class']], pos=tuple(pos), angle=self.direction)
+                self.hovered_object = game_objects.Device(self.space, spec, self.textures[spec['texture']], True)
+                hardware.halo(self.hovered_object, field_surface, True)
+                self.hovered_object.draw(field_surface, self._try_placing(self.hovered_item))
+                if self.placement:
+                    vector = pygame.Vector2(1,0).rotate(math.degrees(self.direction))
+                    tip = pos + 82*vector
+                    pygame.draw.line(field_surface, design.CYAN, pos + vector*27, tip, 2)
+                    pygame.draw.lines(field_surface, design.GOLD, False,
+                                      [tip-vector.rotate(30)*12,tip,tip-vector.rotate(-30)*12],3)
             elif props["object_type"] == "pin":
                 config = deepcopy(self.config.objects_settings["pin"][props["class"]])
                 config["pos"] = list(pos)
@@ -153,8 +180,30 @@ class Field:
                                      (x-r//2, y-sign*r//2), (x+r//2, y+sign*r//2), 4)
         return field_surface
 
+    def cursor(self, item):
+        if self.placement and self.placement[0] is item:
+            return self.placement[1]
+        return item.pos - item.offset - self.position
+
+    def anchor(self, item):
+        if not self._try_placing(item):
+            return False
+        self.placement = (item, self.cursor(item))
+        self.hovered_item = item
+        self.direction = 0
+        return True
+
+    def aim(self, point):
+        delta = pygame.Vector2(point) - self.position - self.placement[1]
+        if delta.length_squared() > 4:
+            self.direction = math.atan2(delta.y, delta.x)
+
+    def cancel(self):
+        self.placement = self.hovered_item = self.hovered_object = None
+        self.direction = 0
+
     def _try_placing(self, item):
-        pos = item.pos - item.offset - self.position
+        pos = self.cursor(item)
         if item.properties["object_type"] == "flipper":
             if pos.distance_to(self.config.left_flipper_pos) < 80:
                 return True
@@ -191,7 +240,7 @@ class Field:
             return False
 
         props = item.properties
-        pos = item.pos - item.offset - self.position
+        pos = self.cursor(item)
         if props["object_type"] == "flipper":
             config = deepcopy(self.config.objects_settings["flipper"][props["class"]])
             config["pos"] = list(pos)
@@ -211,6 +260,9 @@ class Field:
                 self.objects.remove(self.right_flipper)
                 self.right_flipper.destroy()
                 self.right_flipper = obj
+        elif props['object_type'] == 'device':
+            spec = dict(self.config.objects_settings['device'][props['class']], pos=tuple(pos), angle=self.direction)
+            obj = game_objects.Device(self.space, spec, self.textures[spec['texture']])
         elif props["object_type"] == "bumper":
             config = deepcopy(self.config.objects_settings["bumper"][props["class"]])
             config["pos"] = list(pos)
@@ -222,6 +274,7 @@ class Field:
         else:
             return False
         self.objects.append(obj)
+        hardware.initialize(self, obj)
         game_context.game.callback('installed', [obj])
         return True
 
@@ -231,6 +284,8 @@ class Field:
                 return False
             if mouse_object in self.objects:
                 self.objects.remove(mouse_object)
+                if hasattr(mouse_object, 'pivot') and mouse_object.pivot is not None:
+                    self.space.remove(mouse_object.pivot)
                 self.space.remove(mouse_object.body, mouse_object.shape)
                 if notify:
                     game_context.game.callback('destroyed', [mouse_object])

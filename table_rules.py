@@ -7,6 +7,7 @@ import pymunk
 import design
 import game_context
 import rules
+import hardware
 from game_effects import DisappearingItem, aura
 from inventory import InventoryItem
 from utils.text import loc
@@ -17,7 +18,7 @@ class TableRules:
     def init_rules(self):
         # Plain values only. The live save includes these clocks and the film exposure.
         self.state = dict(elapsed=0, launches=0, fuse=False, backup=False, auto=0,
-                          wind=2.5, track=0, film=None, lost=False)
+                          wind=2.5, track=0, film=None, lost=False, die_seed=random.getrandbits(64))
         self.aiming = None
         self.aim_point = None
         self.bursts = []
@@ -29,6 +30,10 @@ class TableRules:
 
     def surface_contact(self, arbiter, space, data):
         ball, other = arbiter.shapes
+        if not self.ball_launched:
+            return True
+        if ball.parent.flags.get('capture') or ball.parent.flags.get('shattered'):
+            return False
         rubber = rules.cards('rubber')
         if rubber:
             if arbiter.is_first_contact and not other.sensor:
@@ -47,7 +52,14 @@ class TableRules:
     def ball_lost(self, ball):
         game = game_context.game
         self.state['lost'] = True
+        hardware.lose(self, ball)
         game.callback('ball_lost', [ball])
+        if ball.flags.get('shattered'):
+            if ball in self.ball_queue:
+                i = self.ball_queue.index(ball)
+                self.ball_queue.pop(i)
+                self.ball_queue_coords.pop(i)
+            return
         if (game.flags['backup'] and not self.state['backup'] and
                 not self.active_balls and not self.ball_queue):
             self.state['backup'] = True
@@ -57,6 +69,8 @@ class TableRules:
             aura(ball, design.GOLD, 1)
 
     def prepare_ball(self, ball):
+        for key in ('capture', 'shattered', 'roll', 'coins', 'released'):
+            ball.flags.pop(key, None)
         ball.flags.update(contacts=0, first_launch=self.state['launches'] == 0,
                           last_touch=self.state['elapsed'], recoil=False, trail=[])
         if rules.cards('slick'):
@@ -76,6 +90,7 @@ class TableRules:
                 game_context.game.sound.play('launch')
         if not self.ball_launched:
             return
+        hardware.tick(self, dt)
         scale = math.prod(c.properties['mass_scale'] for c in rules.cards('mass'))
         slick = bool(rules.cards('slick'))
         gyro = self.active('gyro')
@@ -93,10 +108,20 @@ class TableRules:
         if record:
             state['track'] = .05
         for ball in self.active_balls:
+            if ball.flags.get('released'):
+                ball.flags['released'][2] -= dt
+                if ball.flags['released'][2] <= 0:
+                    ball.flags.pop('released')
+            if ball.flags.get('capture'):
+                hardware.hold(ball, dt)
+                continue
+            if ball.flags.get('shattered'):
+                continue
             body = ball.body
             if body.mass != ball.mass * scale:
                 body.mass = ball.mass * scale
                 body.moment = pymunk.moment_for_circle(body.mass, 0, ball.radius)
+            hardware.magnets(self, ball, dt)
             friction = 0 if slick else ball.config.get('friction', .9)
             if ball.shape.friction != friction:
                 ball.shape.friction = friction
@@ -195,9 +220,10 @@ class TableRules:
             return True
         return False
 
-    def burst(self, point, radius):
+    def burst(self, point, radius, sound=True):
         self.bursts.append([tuple(point), radius, 0])
-        game_context.game.sound.play('blast')
+        if sound:
+            game_context.game.sound.play('blast')
 
     def draw_devices(self, surface, dt):
         if self.active('freeze'):

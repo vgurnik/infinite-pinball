@@ -174,13 +174,17 @@ def test_grid_neighbors_reordering_tags_and_save(game):
     b, c, d = item(tags='red'), item(tags='blue'), item(tags='green')
     assert inv.add_bundle([a, b, c, d, extension])
     assert inv.max_size == 12
-    assert inv.find(a, 'adjacent') == [b, c]
+    assert inv.find(a, 'adjacent') == [b]  # fill the first column
+    inv.move_to(b, 1, 4)
+    inv.move_to(d, 1, 4)
+    assert inv.cells() == [(0,0), (0,1), (0,2), (1,0), (1,1)]
+    assert inv.find(a, 'adjacent') == [c, b]
     assert inv.find(b, 'horizontal') == [a]
     assert inv.find(b, 'vertical') == [d]
     assert inv.find(a, tags='green') == [d]
     game.callback('reroll')
     assert a.flags['count'] == 1 and b.aura and not hasattr(c, 'aura')
-    inv.items[1:3] = [c, b]
+    inv.items[1], inv.items[3] = b, c
     inv.recalculate_targets()
     game.callback('reroll')
     assert a.flags['count'] == 1
@@ -188,8 +192,9 @@ def test_grid_neighbors_reordering_tags_and_save(game):
     assert save_system.load()
     inv = game.inventory
     assert inv.columns == 2 and inv.rows == 6 and inv.max_size == 12
-    assert inv.find(inv.items[0], 'vertical', 'red') == [inv.items[2]]
-    assert inv.remove_item(inv.items[-1])
+    assert inv.find(inv.items[0], 'vertical', 'red') == [inv.items[1]]
+    assert inv.find(inv.items[0], 'horizontal', 'blue') == [inv.items[3]]
+    assert inv.remove_item(inv.items[2])
     assert inv.max_size == 10
 
 

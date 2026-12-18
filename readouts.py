@@ -2,6 +2,7 @@
 
 import game_context
 import rules
+import hardware
 from card_functions import collector, shot
 from utils.text import format_card_description, format_number, loc
 
@@ -43,6 +44,10 @@ def live_values():
     applied = r.applied_cards.items if g.ui.mode in ('round', 'round_finishable') else []
     context = flight()
     points, base, factor = 0, rules.base_multiplier(), 1
+    if context and r.ball_launched:
+        extra, multiplier = hardware.ball_value(r.active_balls[0], r, context['air'])
+        points += extra
+        factor *= multiplier
     additions, copies = [], []
     for card in hand + applied:
         amp = rules.amplify(card, flash=False)

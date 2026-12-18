@@ -150,7 +150,8 @@ class Ui:
         surface.blit(ui_surface, self.position)
         if self.mode in ['round', 'round_finishable', 'field_modification']:
             building = self.mode == 'field_modification'
-            design.label(surface, loc('design.build' if building else 'design.controls'), (670,702), 16, design.TEXT, True)
+            guide = 'design.rotate' if building and game.field.placement else 'design.build' if building else 'design.controls'
+            design.label(surface, loc(guide), (670,702), 16, design.TEXT, True)
             if not building:
                 design.panel(surface, (1050, 10, 200, 35))
                 design.label(surface, loc('design.effects'), (1150,28), 16, design.VIOLET, True)

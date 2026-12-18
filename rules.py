@@ -12,10 +12,11 @@ def neighbor(card, direction):
     inv = game_context.game.inventory
     if card not in inv.items:
         return None
-    i = inv.items.index(card)
-    j = i + direction
-    if 0 <= j < len(inv.items) and (inv.columns == 1 or i // inv.columns == j // inv.columns):
-        return inv.items[j]
+    cells = inv.cells()
+    col,row = cells[inv.items.index(card)]
+    dst = (col+direction,row) if inv.columns > 1 else (col,row+direction)
+    if dst in cells:
+        return inv.items[cells.index(dst)]
     return None
 
 

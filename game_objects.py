@@ -3,6 +3,8 @@ import pygame
 import pymunk
 import effects
 import mechanics
+import hardware
+import design
 from game_effects import draw_aura
 
 
@@ -48,15 +50,13 @@ class GameObject:
             self.cooldown_timer = max(0, self.cooldown_timer - dt)
         if self.cooldown_timer == 0:
             self.cooldown = 0
-        if self.activations > self.heat_limit:
+        if self.flags.pop('release', False) or self.activations > self.heat_limit:
             self.activations = self.heat_limit
             self.cooldown = 5
             self.cooldown_timer = 5
-        if hasattr(self, "shape") and self.shape.type not in ['flipper', 'ball']:
-            if self.disabled or self.cooldown_timer > 0.3:
-                self.shape.sensor = True
-            else:
-                self.shape.sensor = False
+        if hasattr(self, "shape") and self.shape.type != 'ball':
+            self.shape.sensor = (self.disabled or self.cooldown_timer > .3 or
+                                 hardware.kind(self) in ('trap', 'safe'))
         if "sprite" in self.flags:
             self.sprite.set_frame(self.flags["sprite"])
 
@@ -78,18 +78,20 @@ class Ball(GameObject):
         self.shape.collision_type = 1  # for collisions
 
     def inherit_flight(self, original):
-        for key in ('contacts', 'recoil', 'last_touch', 'trail', 'first_launch'):
+        for key in ('contacts', 'recoil', 'last_touch', 'trail', 'first_launch', 'capture', 'roll'):
             if key in original.flags:
                 self.flags[key] = original.flags[key]
 
     def activate(self, space, position=None):
         self.anchor = None
+        self.still_time = 0
         old_pos = self.body.position
         self.body = pymunk.Body(self.mass, pymunk.moment_for_circle(self.mass, 0, self.radius))
         if position is not None:
             self.body.position = position
         else:
             self.body.position = old_pos
+        self.body.velocity_func = hardware.integrate_velocity
         self.shape = pymunk.Circle(self.body, self.radius)
         self.shape.parent = self
         self.shape.type = 'ball'
@@ -103,12 +105,16 @@ class Ball(GameObject):
 
     def draw(self, screen):
         draw_aura(self, screen)
+        hardware.tail(self, screen)
+        if hardware.face(self, screen):
+            return
         if self.sprite:
             self.sprite.draw(screen, (self.body.position.x - self.radius, self.body.position.y - self.radius),
                              (self.radius * 2, self.radius * 2))
         else:
             pygame.draw.circle(screen, (200, 50, 50),
                                (int(self.body.position.x), int(self.body.position.y)), self.radius)
+
 
 
 class Bumper(GameObject):
@@ -134,10 +140,8 @@ class Bumper(GameObject):
 
     def draw(self, screen, allowed=True):
         if self.sprite:
-            if self.bumped:
-                self.sprite.set_frame(1)
-            else:
-                self.sprite.set_frame(0)
+            if hasattr(self.sprite, 'set_frame'):
+                self.sprite.set_frame(int(bool(self.bumped)))
             if not allowed:
                 pygame.draw.circle(screen, (255, 0, 0, 100),
                                    (int(self.body.position.x), int(self.body.position.y)), self.radius)
@@ -149,6 +153,7 @@ class Bumper(GameObject):
             if not allowed:
                 pygame.draw.circle(screen, (255, 0, 0, 100),
                                    (int(self.body.position.x), int(self.body.position.y)), self.radius)
+        hardware.panel(self, screen)
         if self.cooldown > 0.5:
             angle = int(360 * self.cooldown_timer / self.cooldown)
             if angle > 0:
@@ -294,24 +299,51 @@ class Flipper(GameObject):
             if self.body.angle == 0:
                 position -= (self.length / 2, self.width / 2)
             self.sprite.draw(screen, position, (self.length, self.width),
-                             -math.degrees(self.body.angle), alpha=100 + allowed*155)
+                             -math.degrees(self.body.angle), alpha=85 if self.shape.sensor else 100 + allowed*155)
+            if self.shape.sensor:
+                pygame.draw.circle(screen, design.RED, self.body.position, 6, 2)
         else:
             pygame.draw.polygon(screen, (200, 200, 50), points)
             if not allowed:
                 pygame.draw.polygon(screen, (255, 0, 0, 100), points)
-        # if self.cooldown > 0.5: # not really needed with current SOTG
-        #     angle = int(360 * self.cooldown_timer / self.cooldown)
-        #     if angle > 0:
-        #         overlay = pygame.Surface((self.length, self.width), pygame.SRCALPHA)
-        #         center = (self.length // 2, self.width // 2)
-        #         points = [center]
-        #         for a in range(-90, -90 + angle + 1, 1):
-        #             rad = math.radians(a)
-        #             x = center[0] + self.radius * math.cos(rad)
-        #             y = center[1] + self.radius * math.sin(rad)
-        #             points.append((x, y))
-        #
-        #         pygame.draw.polygon(overlay, (0, 0, 0, 60), points)
-        #         overlay = pygame.transform.rotate(overlay, -math.degrees(self.body.angle))
-        #         screen.blit(overlay, (self.body.position.x - self.length / 2,
-        #                               self.body.position.y - self.width))
+
+
+class Device(GameObject):
+    """Fixed hardware or a free-spinning rail with a central pivot."""
+    def __init__(self, space, config, sprite, preview=False):
+        super().__init__(config, config['pos'], sprite, space)
+        key = hardware.kind(self)
+        self.pivot = None
+        if key == 'spinner':
+            if not preview:
+                mass = 1.65
+                self.body = pymunk.Body(mass, pymunk.moment_for_box(mass, (64, 14)))
+                self.body.position = config['pos']
+                self.pivot = pymunk.PivotJoint(space.static_body, self.body, tuple(config['pos']))
+            self.shape = pymunk.Segment(self.body, (-27,0), (27,0), 7)
+        elif key in ('fuse','battery','safe'):
+            size = {'fuse': (16,30), 'battery': (24,36), 'safe': (66,40)}[key]
+            self.shape = pymunk.Poly.create_box(self.body, size)
+        else:
+            self.shape = pymunk.Circle(self.body, self.radius)
+        self.body.angle = config.get('angle', 0)
+        self.shape.type = 'device'
+        self.shape.parent = self
+        self.shape.collision_type = 2
+        self.shape.sensor = key in ('trap','safe')
+        self.shape.elasticity = .9
+        self.shape.friction = .4
+        space.add(self.body, self.shape)
+        if self.pivot is not None:
+            space.add(self.pivot)
+
+    def draw(self, screen, allowed=True):
+        x,y = self.body.position
+        d = self.radius
+        angle = -math.degrees(self.body.angle) % 360
+        pos = (x,y) if angle else (x-d,y-d)
+        alpha = 95 if self.cooldown_timer > .3 or self.flags.get('spent') else 255
+        self.sprite.draw(screen, pos, (2*d,2*d), angle, alpha if allowed else 90)
+        if not allowed:
+            pygame.draw.circle(screen, design.RED, (x,y), d, 2)
+        hardware.panel(self, screen)

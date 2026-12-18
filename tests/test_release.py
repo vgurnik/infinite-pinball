@@ -252,14 +252,20 @@ def test_timers_run_only_in_simulation(game):
     assert shield.effects[0]['duration'] == 19.75
 
 
-def test_stalled_ball_is_nudged(game):
+@pytest.mark.parametrize('index', [0,-1])
+def test_stalled_ball_loses_support_without_a_kick(game,index):
     r = game.round_instance
     r.recharge()
     ball = r.active_balls[0]
-    ball.body.position = (120, 450)
+    part = game.field.objects[index]
+    ball.body.position = part.body.position - (0, 45 if index == 0 else 21)
     for _ in range(32):
         r.unstick(ball, .1)
-    assert ball.body.velocity.y < 0
+    r.advance_effects(.01)
+    assert part.cooldown > 1 and part.shape.sensor
+    assert ball.body.velocity.length == 0
+    game.field.update(game.config.max_dt)
+    assert ball.body.velocity.y > 0
 
 
 def test_first_shop_has_affordable_part(game):

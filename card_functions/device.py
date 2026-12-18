@@ -53,7 +53,7 @@ def effect(kind, arbiters=None, card=None):
         for obj in r.field.objects:
             if obj.cooldown > 1 and not obj.disabled:
                 obj.cooldown = obj.cooldown_timer = obj.activations = 0
-                obj.shape.sensor = False
+                obj.shape.sensor = obj.config.get('background', False) or obj.config['class'] == 'trap'
                 aura(obj)
         game.sound.play('charge')
     else:

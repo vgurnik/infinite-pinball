@@ -16,6 +16,8 @@ def smoke_test():
         game = game_context.game = PinballGame()
         game.new_run()
         assert game.sound.music and game.sound.sounds['tmpchime']
+        assert len(game.sound.sounds['ws_vault']) == 2
+        assert 'ws_trap' in game.textures and 'ws_d20_card' in game.textures
         for collection in game.config.shop_items.values():
             for item in collection:
                 for spec in item.get('effects', []):
@@ -41,6 +43,13 @@ def smoke_test():
         r.draw(.01)
         save_system.save()
         assert save_system.load() and game.round_instance.score == r.score
+        from card_functions.convert_ball import effect as convert
+        r = game.round_instance
+        r.running = True
+        assert convert('d20')
+        r.draw(.01)
+        r.update_ramp()
+        assert 1 <= r.active_balls[0].flags['roll'] <= 20
         pygame.quit()
 
 

@@ -10,12 +10,7 @@ __pycache__/
 .pytest_tmp/
 .manual-test-data*/
 /tools/*
-!/tools/build_orbit.py
-!/tools/orbit_audio.py
 /assets/sound/
 /assets/design/
 /docs/*
-!/docs/ORBIT.md
-!/docs/design/
 /docs/design/*
-!/docs/design/orbit.png

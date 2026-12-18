@@ -433,6 +433,98 @@
     "pinpoint": {
       "name": "Pinpoint",
       "description": "Activated pin.\nIf all pins of this type on the field\nare activated, you score 100 for each pin\n(A single pin scores 10)"
+    },
+    "counter": {
+      "name": "Counter",
+      "description": "45 points. Every fourth hit pays 450"
+    },
+    "detonator": {
+      "name": "Detonator",
+      "description": "30 points and trigger nearby parts\nRange grows to 160 in 6 s of flight"
+    },
+    "roulette": {
+      "name": "Roulette",
+      "description": "Pays the displayed prize,\nthen draws another"
+    },
+    "vault": {
+      "name": "Piggy bumper",
+      "description": "20% of your cash in points\nFrom 0 to 400 per hit"
+    },
+    "glass": {
+      "name": "Glass bumper",
+      "description": "650 points, then shatters"
+    },
+    "capacitor": {
+      "name": "Capacitor",
+      "description": "Stores 60 points per second in flight\nUp to 600. Hit to collect"
+    },
+    "pulsar": {
+      "name": "Pulsar",
+      "description": "Alternates +220 and -90 points\nChanges sign each second in flight"
+    },
+    "mirror": {
+      "name": "Mirror",
+      "description": "Pays the last non-mirror hit total\nMirrored hits cannot be copied"
+    },
+    "auction": {
+      "name": "Going once",
+      "description": "Starts at 80. Hits double points and fee\nup to 1280 points and $80\n25% risk of paying and resetting\nLosing the ball resets the bid"
+    },
+    "magnet": {
+      "name": "Lodestone",
+      "description": "65 points. Attracts metal\nRepels magnetic balls"
+    },
+    "trap": {
+      "name": "Trap",
+      "description": "55 points. Holds the ball for 0.7 s\nthen fires along the arrow"
+    },
+    "fuse": {
+      "name": "Fuse",
+      "description": "Prevents one overheat within 145\nthen burns out"
+    },
+    "battery": {
+      "name": "Battery",
+      "description": "Stores 1 charge per hit, up to 5\nParts within 145 spend a charge\nfor +95 points"
+    },
+    "spinner": {
+      "name": "Spinner",
+      "description": "60 points per turn plus a speed bonus\nUp to 240 before the multiplier"
+    },
+    "safe": {
+      "name": "Safe",
+      "description": "Background lock. Hit the three\nsymbols in order for $70\nA wrong hit resets progress"
+    },
+    "crystal": {
+      "name": "Glass ball",
+      "description": "Hit score x4. Each hit has a 12% chance\nto shatter it for this round"
+    },
+    "ceramic": {
+      "name": "Ceramic ball",
+      "description": "Hit score x0.7. Generates no heat"
+    },
+    "d20": {
+      "name": "D20",
+      "description": "Rolls on leaving the lane\n1 gives x0.1, 5 gives x1, 10 gives x2\n15 gives x3, 19 gives x4, 20 gives x10"
+    },
+    "magnetic": {
+      "name": "Magnetic ball",
+      "description": "Attracted to metal parts\nRepelled by other magnets"
+    },
+    "chrome": {
+      "name": "Chrome ball",
+      "description": "24% chance to repeat a hit\nwithout extra heat"
+    },
+    "piggy": {
+      "name": "Piggy ball",
+      "description": "Banks $4 per hit. Breaks and pays\nits contents on loss"
+    },
+    "comet": {
+      "name": "Comet",
+      "description": "+80 points per second without contact\nUp to +320 per hit"
+    },
+    "hail": {
+      "name": "Hail Mary",
+      "description": "Hit score x6 on the last ball\nOtherwise x0.6"
     }
   },
   "pack": {
@@ -582,11 +674,11 @@
     "guide": "ESC   /   BACK",
     "build_help": [
       "Drag a part",
-      "to an empty spot.",
-      "",
-      "Replace a flipper",
-      "or use a wrench",
-      "to remove a part."
+      "onto the table.",
+      "Aim to rotate,",
+      "click to lock.",
+      "Esc cancels.",
+      "Wrench removes."
     ],
     "pack_tip": "Click to claim. You can sell items or use shop cards to free a slot.",
     "score_help": "Base multiplier\n+1 adds to this value\nx2 doubles the total hit score",
@@ -604,7 +696,8 @@
     ],
     "metric_hit": "Underlined values show the last hit",
     "metric_live": "Based on the current table state",
-    "seconds": " s"
+    "seconds": " s",
+    "rotate": "Aim    /    Click to lock    /    Esc to cancel"
   },
   "guide": [
     [

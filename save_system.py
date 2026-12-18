@@ -139,6 +139,8 @@ def _restore_object(obj, state):
         obj.activations, obj.activations_dt_accum = state['hits'], state['elapsed']
         obj.disabled = state.get('disabled', False)
         obj.update(0)
+        if obj.shape.type == 'ball' and obj.flags.get('capture'):
+            obj.shape.sensor = True
 
 
 def _round_snapshot(r):
@@ -198,10 +200,11 @@ def save(delete=False):
         kind = obj.shape.type
         key = next(k for k, d in game.config.objects_settings[kind].items() if d['name'] == obj.config['name'])
         board.append({'type': kind, 'class': key, 'pos': obj.config['pos'],
-                      'is_left': getattr(obj, 'is_left', False), 'state': _physical(obj)})
+                      'is_left': getattr(obj, 'is_left', False), 'angle': obj.body.angle, 'state': _physical(obj)})
     r = game.round_instance
     _write(game.config.save_path, {
         'boss': game.boss, 'stats': game.stats,
+        'columns': game.inventory.layout(),
         'grid': [game.inventory.rows, game.inventory.columns, game.inventory.extra_slots],
         'version': 4, 'round': game.round, 'money': game.money, 'flags': game.flags, 'mode': game.ui.mode,
         'score_needed': game.score_needed, 'reroll_cost': game.reroll_cost,
@@ -272,7 +275,19 @@ def _restore(game, data):
     else:
         game.inventory.max_size = data.get('inventory_size', game.config.inventory_size)
     if version >= 2:
-        game.inventory.items = [_restore_item(record) for record in data['inventory']]
+        inv = game.inventory
+        inv.items = [_restore_item(record) for record in data['inventory']]
+        if 'columns' in data:
+            lengths = data['columns']
+            if (len(lengths) != inv.columns or any(type(n) is not int or n < 0 for n in lengths)
+                    or sum(lengths) != len(inv.items)):
+                raise ValueError('Invalid column layout')
+            inv.column_counts = lengths
+        elif inv.columns > 1:
+            # Preserve the physical neighbors of legacy row-major hands.
+            stacks = [inv.items[c::inv.columns] for c in range(inv.columns)]
+            inv.items = [item for stack in stacks for item in stack]
+            inv.column_counts = list(map(len, stacks))
     else:
         for name in data.get('inventory', []):
             for kind in ('card', 'buildable'):

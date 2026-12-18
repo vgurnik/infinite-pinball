@@ -305,16 +305,47 @@ class PinballGame:
             dt = clock.tick(self.config.fps) / 1000
             self.real_fps = clock.get_fps()
 
+    def directional(self, item):
+        p = item.properties
+        return p['type'] == 'buildable' and self.config.objects_settings[p['object_type']][p['class']].get('directional')
+
     def field_modification_screen(self):
         clock = pygame.time.Clock()
         self.ui.change_mode("field_modification")
+        self.field.cancel()
         save_system.checkpoint()
         dt = 1.0 / (self.real_fps if self.real_fps > 1 else self.config.fps)
 
         while True:
             for event in pygame.event.get():
+                if self.field.placement and event.type != pygame.QUIT:
+                    if ((event.type == pygame.KEYDOWN and event.key == pygame.K_ESCAPE) or
+                            (event.type == pygame.MOUSEBUTTONDOWN and event.button == 3)):
+                        self.field.cancel()
+                    elif event.type in (pygame.MOUSEMOTION, pygame.MOUSEBUTTONDOWN):
+                        self.field.aim(mouse_scale(event.pos))
+                        if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                            item = self.field.placement[0]
+                            if self.field.place(item):
+                                self.inventory.remove_item(item)
+                                self.sound.play('install')
+                                save_system.checkpoint()
+                            self.field.cancel()
+                    continue
+                if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
+                    chosen = self.inventory.chosen_item
+                    cursor = pygame.Vector2(mouse_scale(event.pos))
+                    if chosen is not None and pygame.Rect(self.field.position, self.config.field_size).collidepoint(cursor):
+                        item = self.inventory.items[chosen]
+                        if self.directional(item):
+                            item.offset = item.pos - cursor
+                            if not self.field.anchor(item):
+                                self.sound.play('buzz_low')
+                            self.inventory.context.set_visibility(False)
+                            continue
                 ui_return = self.ui.handle_event(event)
                 if ui_return is not None:
+                    self.field.cancel()
                     save_system.checkpoint()
                     return {"continue": "continue", "field_setup": "back"}[ui_return]
                 match event.type:
@@ -342,6 +373,11 @@ class PinballGame:
                         if item.properties["type"] == "buildable":
                             cursor = mouse_scale(getattr(event, 'pos', pygame.mouse.get_pos()))
                             item.offset = item.pos - pygame.Vector2(cursor)
+                            if self.directional(item):
+                                if not self.field.anchor(item):
+                                    self.field.cancel()
+                                    self.sound.play('buzz_low')
+                                continue
                             placed = self.field.place(item)
                         elif item.usable('field_modification'):
                             placed = self.field.delete(mouse_scale(getattr(event, 'pos', pygame.mouse.get_pos())), notify=False)

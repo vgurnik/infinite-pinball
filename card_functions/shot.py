@@ -74,7 +74,7 @@ def effect(kind, *args, arbiters=None, card=None):
         first=ball.flags.get('first_launch'), air=data['air'],
         high=part.body.position.y < game.config.bottom_wall_y / 3,
         recoil=ball.flags.get('recoil'), hits=ball.flags.get('contacts', 0),
-        repeat=data['repeat'], rust_hits=card.flags.get('hits', 0))
+        repeat=data['repeat'] or data.get('remote', False), rust_hits=card.flags.get('hits', 0))
     if kind == 'metal':
         aura(ball, design.GOLD, .2)
     if kind == 'bang' and factor != 1:

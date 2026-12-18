@@ -872,8 +872,16 @@
     {"name": "card.audit.name", "type": "card", "sprite": "orbit_audit", "price": -200, "rarity": "negative", "description": "card.audit.description", "tags": ["audit"], "effects": [{"effect": "inventory_size", "params": [1]}]},
     {"name": "card.rust.name", "type": "card", "sprite": "orbit_rust", "price": 0, "rarity": "negative", "description": "card.rust.description", "unlock_at": 3, "tags": ["rust"], "flags": {"count": 0, "hits": 0}, "effects": [{"effect": "shot", "trigger": "collision", "params": ["rust", 4], "on_tags": ["hit"], "tags": ["scoring"]}, {"effect": "growth", "trigger": "installed", "params": ["count"]}, {"effect": "inventory_size", "params": [1]}]},
     {"name": "card.warming.name", "type": "card", "sprite": "orbit_warming", "price": 0, "rarity": "negative", "description": "card.warming.description", "unlock_at": 20, "tags": ["warming"], "flags": {"count": 0}, "effects": [{"effect": "growth", "trigger": "cooldown", "params": ["count"]}, {"effect": "inventory_size", "params": [1]}]},
-    {"name": "card.print.name", "type": "card", "sprite": "orbit_print", "price": 0, "rarity": "negative", "description": "card.print.description", "unlock_at": 3, "tags": ["markup"], "flags": {"count": 0}, "effects": [{"effect": "growth", "trigger": "purchase", "params": ["count"]}, {"effect": "inventory_size", "params": [1]}]}
-  ],
+    {"name": "card.print.name", "type": "card", "sprite": "orbit_print", "price": 0, "rarity": "negative", "description": "card.print.description", "unlock_at": 3, "tags": ["markup"], "flags": {"count": 0}, "effects": [{"effect": "growth", "trigger": "purchase", "params": ["count"]}, {"effect": "inventory_size", "params": [1]}]},
+      {"name": "object.crystal.name", "price": 175, "rarity": "uncommon", "type": "card", "sprite": "ws_crystal_card", "effects": [{"effect": "convert_ball", "params": ["crystal"], "usage": "active", "trigger": "use"}], "description": ["card.convert_ball", "object.crystal.name", "object.crystal.description"]},
+      {"name": "object.ceramic.name", "price": 110, "rarity": "common", "type": "card", "sprite": "ws_ceramic_card", "effects": [{"effect": "convert_ball", "params": ["ceramic"], "usage": "active", "trigger": "use"}], "description": ["card.convert_ball", "object.ceramic.name", "object.ceramic.description"]},
+      {"name": "object.d20.name", "price": 220, "rarity": "rare", "type": "card", "sprite": "ws_d20_card", "effects": [{"effect": "convert_ball", "params": ["d20"], "usage": "active", "trigger": "use"}], "description": ["card.convert_ball", "object.d20.name", "object.d20.description"]},
+      {"name": "object.magnetic.name", "price": 125, "rarity": "uncommon", "type": "card", "sprite": "ws_magnetic_card", "effects": [{"effect": "convert_ball", "params": ["magnetic"], "usage": "active", "trigger": "use"}], "description": ["card.convert_ball", "object.magnetic.name", "object.magnetic.description"]},
+      {"name": "object.chrome.name", "price": 200, "rarity": "rare", "type": "card", "sprite": "ws_chrome_card", "effects": [{"effect": "convert_ball", "params": ["chrome"], "usage": "active", "trigger": "use"}], "description": ["card.convert_ball", "object.chrome.name", "object.chrome.description"]},
+      {"name": "object.piggy.name", "price": 130, "rarity": "uncommon", "type": "card", "sprite": "ws_piggy_card", "effects": [{"effect": "convert_ball", "params": ["piggy"], "usage": "active", "trigger": "use"}], "description": ["card.convert_ball", "object.piggy.name", "object.piggy.description"]},
+      {"name": "object.comet.name", "price": 160, "rarity": "uncommon", "type": "card", "sprite": "ws_comet_card", "effects": [{"effect": "convert_ball", "params": ["comet"], "usage": "active", "trigger": "use"}], "description": ["card.convert_ball", "object.comet.name", "object.comet.description"]},
+      {"name": "object.hail.name", "price": 195, "rarity": "rare", "type": "card", "sprite": "ws_hail_card", "effects": [{"effect": "convert_ball", "params": ["hail"], "usage": "active", "trigger": "use"}], "description": ["card.convert_ball", "object.hail.name", "object.hail.description"]}
+    ],
 
 
   "immediate": [
@@ -1153,8 +1161,23 @@
       "object_type": "pin",
       "class": "pin_points",
       "description": "object.pinpoint.description"
-    }
-  ],
+    },
+      {"name": "object.counter.name", "price": 95, "rarity": "common", "type": "buildable", "object_type": "bumper", "class": "counter", "description": "object.counter.description"},
+      {"name": "object.detonator.name", "price": 215, "rarity": "rare", "type": "buildable", "object_type": "bumper", "class": "detonator", "description": "object.detonator.description"},
+      {"name": "object.roulette.name", "price": 110, "rarity": "uncommon", "type": "buildable", "object_type": "bumper", "class": "roulette", "description": "object.roulette.description"},
+      {"name": "object.vault.name", "price": 130, "rarity": "uncommon", "type": "buildable", "object_type": "bumper", "class": "vault", "description": "object.vault.description"},
+      {"name": "object.glass.name", "price": 35, "rarity": "common", "type": "buildable", "object_type": "bumper", "class": "glass", "description": "object.glass.description"},
+      {"name": "object.capacitor.name", "price": 125, "rarity": "uncommon", "type": "buildable", "object_type": "bumper", "class": "capacitor", "description": "object.capacitor.description"},
+      {"name": "object.pulsar.name", "price": 85, "rarity": "common", "type": "buildable", "object_type": "bumper", "class": "pulsar", "description": "object.pulsar.description"},
+      {"name": "object.mirror.name", "price": 185, "rarity": "rare", "type": "buildable", "object_type": "bumper", "class": "mirror", "description": "object.mirror.description"},
+      {"name": "object.auction.name", "price": 135, "rarity": "uncommon", "type": "buildable", "object_type": "bumper", "class": "auction", "description": "object.auction.description"},
+      {"name": "object.magnet.name", "price": 135, "rarity": "uncommon", "type": "buildable", "object_type": "bumper", "class": "magnet", "description": "object.magnet.description"},
+      {"name": "object.trap.name", "price": 130, "rarity": "uncommon", "type": "buildable", "object_type": "device", "class": "trap", "description": "object.trap.description"},
+      {"name": "object.fuse.name", "price": 65, "rarity": "common", "type": "buildable", "object_type": "device", "class": "fuse", "description": "object.fuse.description"},
+      {"name": "object.battery.name", "price": 150, "rarity": "uncommon", "type": "buildable", "object_type": "device", "class": "battery", "description": "object.battery.description"},
+      {"name": "object.spinner.name", "price": 165, "rarity": "rare", "type": "buildable", "object_type": "device", "class": "spinner", "description": "object.spinner.description"},
+      {"name": "object.safe.name", "price": 180, "rarity": "rare", "type": "buildable", "object_type": "device", "class": "safe", "description": "object.safe.description"}
+    ],
 
 
   "pack": [

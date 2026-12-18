@@ -5,14 +5,20 @@
       "texture": "ball",
       "size": 15,
       "mass": 1,
-      "max_speed": 1300
+      "max_speed": 1300,
+      "tags": [
+        "metal"
+      ]
     },
     "agile": {
       "name": "object.agile.name",
       "texture": "ball",
       "size": 10,
       "mass": 0.5,
-      "max_speed": 2000
+      "max_speed": 2000,
+      "tags": [
+        "metal"
+      ]
     },
     "bumper": {
       "name": "object.bumperball.name",
@@ -40,9 +46,14 @@
       "effects": [
         {
           "effect": "earn",
-          "params": [5],
+          "params": [
+            5
+          ],
           "cooldown": 0.2
         }
+      ],
+      "tags": [
+        "metal"
       ]
     },
     "lucky_ball": {
@@ -54,9 +65,14 @@
       "effects": [
         {
           "effect": "return_chance",
-          "params": [0.3],
+          "params": [
+            0.3
+          ],
           "trigger": "ball_lost"
         }
+      ],
+      "tags": [
+        "metal"
       ]
     },
     "1up": {
@@ -68,8 +84,14 @@
       "effects": [
         {
           "effect": "1up",
-          "params": [1, "s"]
+          "params": [
+            1,
+            "s"
+          ]
         }
+      ],
+      "tags": [
+        "metal"
       ]
     },
     "8ball": {
@@ -78,22 +100,198 @@
       "size": 15,
       "mass": 1,
       "max_speed": 1300,
-      "flags": {"hits": 0},
+      "flags": {
+        "hits": 0
+      },
       "effects": [
         {
           "effect": "8ball",
-          "params": [800, 0.125]
+          "params": [
+            800,
+            0.125
+          ]
         },
         {
           "effect": "8ball_lost",
-          "params": [8],
+          "params": [
+            8
+          ],
           "trigger": "ball_lost"
         },
         {
           "effect": "change_flag",
-          "params": ["object.8ball.name", "hits", 0, "e"],
+          "params": [
+            "object.8ball.name",
+            "hits",
+            0,
+            "e"
+          ],
           "trigger": "recharge"
         }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "crystal": {
+      "name": "object.crystal.name",
+      "texture": "ws_crystal",
+      "size": 15,
+      "mass": 1,
+      "max_speed": 1300,
+      "effects": [
+        {
+          "effect": "orb",
+          "params": [
+            "crystal"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "trigger": "collision"
+        }
+      ]
+    },
+    "ceramic": {
+      "name": "object.ceramic.name",
+      "texture": "ws_ceramic",
+      "size": 15,
+      "mass": 1,
+      "max_speed": 1300,
+      "effects": [
+        {
+          "effect": "orb",
+          "params": [
+            "ceramic"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "trigger": "collision"
+        }
+      ]
+    },
+    "d20": {
+      "name": "object.d20.name",
+      "texture": "ws_d20",
+      "size": 15,
+      "mass": 1,
+      "max_speed": 1300,
+      "effects": [
+        {
+          "effect": "orb",
+          "params": [
+            "d20"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "trigger": "collision"
+        }
+      ]
+    },
+    "magnetic": {
+      "name": "object.magnetic.name",
+      "texture": "ws_magnetic",
+      "size": 15,
+      "mass": 1,
+      "max_speed": 1300,
+      "effects": [
+        {
+          "effect": "orb",
+          "params": [
+            "magnetic"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "chrome": {
+      "name": "object.chrome.name",
+      "texture": "ws_chrome",
+      "size": 15,
+      "mass": 1,
+      "max_speed": 1300,
+      "effects": [
+        {
+          "effect": "orb",
+          "params": [
+            "chrome"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "piggy": {
+      "name": "object.piggy.name",
+      "texture": "ws_piggy",
+      "size": 15,
+      "mass": 1,
+      "max_speed": 1300,
+      "effects": [
+        {
+          "effect": "orb",
+          "params": [
+            "piggy"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "trigger": "collision"
+        }
+      ]
+    },
+    "comet": {
+      "name": "object.comet.name",
+      "texture": "ws_comet",
+      "size": 15,
+      "mass": 1,
+      "max_speed": 1300,
+      "effects": [
+        {
+          "effect": "orb",
+          "params": [
+            "comet"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "trigger": "collision"
+        }
+      ]
+    },
+    "hail": {
+      "name": "object.hail.name",
+      "texture": "ws_hail",
+      "size": 15,
+      "mass": 1,
+      "max_speed": 1300,
+      "effects": [
+        {
+          "effect": "orb",
+          "params": [
+            "hail"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
       ]
     }
   },
@@ -106,9 +304,15 @@
       "effects": [
         {
           "effect": "bump",
-          "params": [50, 0],
+          "params": [
+            50,
+            0
+          ],
           "cooldown": 0.3
         }
+      ],
+      "tags": [
+        "metal"
       ]
     },
     "bumper_small": {
@@ -119,10 +323,17 @@
       "effects": [
         {
           "effect": "bump",
-          "params": [100, 0],
+          "params": [
+            100,
+            0
+          ],
           "cooldown": 0.3
         }
-      ]
+      ],
+      "tags": [
+        "metal"
+      ],
+      "sound": "ws_small"
     },
     "bouncy_coin": {
       "name": "object.coin.name",
@@ -132,10 +343,17 @@
       "effects": [
         {
           "effect": "bump",
-          "params": [0, 10],
+          "params": [
+            0,
+            10
+          ],
           "cooldown": 0.3
         }
-      ]
+      ],
+      "tags": [
+        "metal"
+      ],
+      "sound": "ws_coin"
     },
     "chaos": {
       "name": "object.chaos.name",
@@ -145,9 +363,234 @@
       "effects": [
         {
           "effect": "chaos",
-          "params": [-50, 200],
+          "params": [
+            -50,
+            200
+          ],
           "cooldown": 0.3
         }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "counter": {
+      "name": "object.counter.name",
+      "texture": "ws_counter",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "counter"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "detonator": {
+      "name": "object.detonator.name",
+      "texture": "ws_detonator",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "detonator"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "range": 160,
+      "tags": [
+        "metal"
+      ]
+    },
+    "roulette": {
+      "name": "object.roulette.name",
+      "texture": "ws_roulette",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "roulette"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "vault": {
+      "name": "object.vault.name",
+      "texture": "ws_vault",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "vault"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "glass": {
+      "name": "object.glass.name",
+      "texture": "ws_glass",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "glass"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ]
+    },
+    "capacitor": {
+      "name": "object.capacitor.name",
+      "texture": "ws_capacitor",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "capacitor"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "pulsar": {
+      "name": "object.pulsar.name",
+      "texture": "ws_pulsar",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "pulsar"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "mirror": {
+      "name": "object.mirror.name",
+      "texture": "ws_mirror",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "mirror"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "auction": {
+      "name": "object.auction.name",
+      "texture": "ws_auction",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "auction"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "tags": [
+        "metal"
+      ]
+    },
+    "magnet": {
+      "name": "object.magnet.name",
+      "texture": "ws_magnet",
+      "size": 25,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "magnet"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "range": 145,
+      "tags": [
+        "metal"
       ]
     }
   },
@@ -156,26 +599,43 @@
       "name": "object.pin.name",
       "texture": "pin",
       "size": 20,
-      "spacing": 5
+      "spacing": 5,
+      "tags": [
+        "metal"
+      ],
+      "sound": "ws_pin"
     },
     "pin_points": {
       "name": "object.pinpoint.name",
       "texture": "pin_points",
       "size": 20,
       "spacing": 5,
-      "flags": {"sprite": 1},
+      "flags": {
+        "sprite": 1
+      },
       "effects": [
         {
           "effect": "pin_points",
-          "params": [100],
+          "params": [
+            100
+          ],
           "cooldown": 0.2
         },
         {
           "effect": "change_flag",
-          "params": ["object.pinpoint.name", "sprite", 0, "e"],
+          "params": [
+            "object.pinpoint.name",
+            "sprite",
+            0,
+            "e"
+          ],
           "trigger": "round_start"
         }
-      ]
+      ],
+      "tags": [
+        "metal"
+      ],
+      "sound": "ws_switch"
     }
   },
   "flipper": {
@@ -183,31 +643,158 @@
       "name": "object.flipper.name",
       "texture": "flipper",
       "force": 0.6,
-      "size": [80, 20]
+      "size": [
+        80,
+        20
+      ],
+      "tags": [
+        "metal"
+      ],
+      "sound": "ws_paddle"
     },
     "flipper_money": {
       "name": "object.pro_flipper.name",
       "texture": "pro_flipper",
       "force": 0.9,
-      "size": [60, 20],
+      "size": [
+        60,
+        20
+      ],
       "effects": [
         {
           "effect": "earn",
-          "params": [10]
+          "params": [
+            10
+          ]
         }
-      ]
+      ],
+      "tags": [
+        "metal"
+      ],
+      "sound": "ws_pro"
     },
     "longboi": {
       "name": "object.longboi.name",
       "texture": "longboi",
       "force": 0.5,
-      "size": [90, 20],
+      "size": [
+        90,
+        20
+      ],
       "effects": [
         {
           "effect": "earn",
-          "params": [-10]
+          "params": [
+            -10
+          ]
         }
+      ],
+      "tags": [
+        "metal"
+      ],
+      "sound": "ws_long"
+    }
+  },
+  "device": {
+    "trap": {
+      "name": "object.trap.name",
+      "texture": "ws_trap",
+      "size": 23,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "trap"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "directional": true,
+      "tags": [
+        "metal"
       ]
+    },
+    "fuse": {
+      "name": "object.fuse.name",
+      "texture": "ws_fuse",
+      "size": 16,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "fuse"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "range": 145,
+      "tags": [
+        "metal"
+      ]
+    },
+    "battery": {
+      "name": "object.battery.name",
+      "texture": "ws_battery",
+      "size": 19,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "battery"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "range": 145,
+      "tags": [
+        "metal"
+      ]
+    },
+    "spinner": {
+      "name": "object.spinner.name",
+      "texture": "ws_spinner",
+      "size": 34,
+      "force": 1.16,
+      "effects": [
+        {
+          "effect": "hardware",
+          "params": [
+            "spinner"
+          ],
+          "on_tags": [
+            "hit"
+          ],
+          "cooldown": 0.25,
+          "trigger": "collision"
+        }
+      ],
+      "directional": true,
+      "tags": [
+        "metal"
+      ]
+    },
+    "safe": {
+      "name": "object.safe.name",
+      "texture": "ws_safe",
+      "size": 33,
+      "force": 1.16,
+      "effects": [],
+      "background": true
     }
   }
 }

@@ -326,7 +326,7 @@ class PackInventory(Inventory):
 class PlayerInventory(Inventory):
     """
     Inherited PlayerInventory class where items are permutable.
-    Items are ordered row first and can be dragged to re-order.
+    Items are ordered column first and can be dragged to re-order.
     """
     def __init__(self, slot_height=170, slot_margin=10, overrides=None):
         super().__init__()
@@ -337,6 +337,7 @@ class PlayerInventory(Inventory):
         self.pending_item = None
         self.rows = self.config.inventory_size
         self.columns = 1
+        self.column_counts = [0]
         self.extra_slots = 0
         self.deletion_zone = pygame.Rect(self.config.ui_deletion_pos, self.config.ui_deletion_size)
         self.chosen_item = None
@@ -368,23 +369,74 @@ class PlayerInventory(Inventory):
         self.recalculate_targets()
         return True
 
+    def capacities(self):
+        per, remainder = divmod(max(self.max_size, len(self.items)), self.columns)
+        return [per + (i < remainder) for i in range(self.columns)]
+
+    def layout(self):
+        """Column lengths partition the existing item list without any null cards."""
+        limits = self.capacities()
+        counts = (self.column_counts + [0]*self.columns)[:self.columns]
+        counts = [min(n, limit) for n, limit in zip(counts, limits)]
+        if sum(counts) > len(self.items):
+            counts = [0]*self.columns
+        remaining = len(self.items) - sum(counts)
+        for col, n in enumerate(counts):
+            add = min(remaining, limits[col]-n)
+            counts[col] += add
+            remaining -= add
+        return counts
+
+    def cells(self):
+        return [(col,row) for col,n in enumerate(self.layout()) for row in range(n)]
+
+    def free_cell(self):
+        return next(((i,n) for i,(n,capacity) in enumerate(zip(self.layout(),self.capacities()))
+                     if n < capacity), None)
+
+    def move_to(self, item, col, row):
+        counts = self.layout()
+        selected = self.items[self.chosen_item] if self.chosen_item is not None else None
+        index = self.items.index(item)
+        old, _ = self.cells()[index]
+        if not self.capacities()[col]:
+            return
+        if old != col and counts[col] >= self.capacities()[col]:
+            j = sum(counts[:col]) + min(row,counts[col]-1)
+            self.items[index], self.items[j] = self.items[j], item
+        else:
+            self.items.pop(index)
+            counts[old] -= 1
+            self.items.insert(sum(counts[:col]) + min(row,counts[col]), item)
+            counts[col] += 1
+        self.column_counts = counts
+        if selected is not None:
+            self.chosen_item = self.items.index(selected)
+        self.recalculate_targets()
+
     def find(self, source=None, scope='inventory', tags=None, *, prospective=False):
-        """Other occupants, in row-major order. Never wrap across a row boundary."""
-        origin = self.items.index(source) if source in self.items else None
-        if origin is None and source is not None and (source is self.pending_item or prospective):
-            origin = len(self.items)
+        if scope == 'inventory':
+            return [item for item in self.items if item is not source and mechanics.matches(item.tags, tags)]
+        cells = self.cells()
+        if source in self.items:
+            origin = cells[self.items.index(source)]
+        elif source is not None and (source is self.pending_item or prospective):
+            origin = self.free_cell()
+        else:
+            return []
+        if origin is None:
+            return []
         found = []
-        for i, item in enumerate(self.items):
-            if item is source or not mechanics.matches(item.tags, tags):
-                continue
-            if scope == 'inventory':
-                found.append(item)
-            elif origin is not None:
-                dx = i % self.columns - origin % self.columns
-                dy = i // self.columns - origin // self.columns
-                if scope in ('adjacent', 'horizontal' if dx else 'vertical') and abs(dx) + abs(dy) == 1:
+        for (x,y), item in zip(cells,self.items):
+            dx,dy = x-origin[0], y-origin[1]
+            if abs(dx)+abs(dy) == 1 and scope in ('adjacent','horizontal' if dx else 'vertical'):
+                if mechanics.matches(item.tags, tags):
                     found.append(item)
         return found
+
+    def column_center(self, col):
+        gap = min(120, (self.width-30)/self.columns)
+        return self.position.x + (self.width-30)/2 + (col-(self.columns-1)/2)*gap
 
     def slot_rects(self):
         if self.explicit:
@@ -393,22 +445,34 @@ class PlayerInventory(Inventory):
             height = max(4, int(min(160, step-6)))
             return [pygame.Rect(self.position.x, self.position.y + i*step, int(height*.75), height)
                     for i in range(count)]
-        count = max(len(self.items), self.max_size)
-        rows = max(1, math.ceil(count / self.columns))
-        # Reserve a visible band even in a full column. Its center stays clickable.
-        gap = min(110, (self.width - 30) / self.columns)
-        h = max(4, int(min(144, (gap-10)*4/3, self.height / (1 + (rows-1)*.59))))
+        counts = self.layout()
+        rows = max(1, max(counts))
+        gap = min(120, (self.width-30)/self.columns)
+        h = max(6, int(min(144, (gap-7)*4/3, self.height/(1+(rows-1)*.59))))
         w = int(h*.75)
-        step = min(h+8, (self.height-h) / max(1, rows-1))
-        center = self.position.x + (self.width - 30) / 2
-        result = []
-        for i in range(count):
-            row, col = divmod(i, self.columns)
-            x = center + (col - (self.columns-1)/2)*gap - w/2
-            result.append(pygame.Rect(round(x), round(self.position.y+row*step), w, h))
-        return result
+        step = min(h+8, (self.height-h)/max(1,rows-1))
+        if rows >= 3:
+            step = (self.height-h)/(rows-1)
+        slots, empty = [], []
+        for col,(n,limit) in enumerate(zip(counts,self.capacities())):
+            x = round(self.column_center(col)-w/2)
+            for row in range(n):
+                slots.append(pygame.Rect(x,round(self.position.y+row*step),w,h))
+            if n < limit:
+                start = slots[-1].bottom+6 if n else self.position.y
+                end = self.position.y+self.height
+                band = (end-start)/(limit-n)
+                for j in range(limit-n):
+                    if band >= 18:
+                        rect = pygame.Rect(x,round(start+j*band),w,int(band)-4)
+                    else:
+                        # When artwork fills the column, keep only tiny vacancy marks below it.
+                        rect = pygame.Rect(round(self.column_center(col)+(j-(limit-n-1)/2)*9)-3,end+2,6,6)
+                    empty.append(rect)
+        return slots + empty
 
     def recalculate_targets(self):
+        self.column_counts = self.layout()
         if not self.items:
             self.chosen_item = None
         elif self.chosen_item is not None:
@@ -439,7 +503,14 @@ class PlayerInventory(Inventory):
             if not item.add(negative=True):
                 item.sell(negative=False, rollback=True)
                 return False
-            super().add_item(item)
+            counts = self.layout()
+            col, row = self.free_cell()
+            index = sum(counts[:col])+row
+            self.items.insert(index, item)
+            if self.chosen_item is not None and index <= self.chosen_item:
+                self.chosen_item += 1
+            counts[col] += 1
+            self.column_counts = counts
             self.recalculate_targets()
             if item.properties["rarity"] != "negative" and item.properties["price"] > 1:
                 item.properties["price"] = max(item.properties["price"] // 2, 1)
@@ -475,11 +546,17 @@ class PlayerInventory(Inventory):
                 self.context.set_visibility(True)
                 game.sound.play('buzz_low')
                 return False
+        index = self.items.index(item)
+        counts = self.layout()
+        counts[self.cells()[index][0]] -= 1
         overflow = max(0, len(self.items) - self.max_size)
         if not item.sell(negative=False, rollback=rollback):
             return False
         if len(self.items) - 1 <= self.max_size + overflow and item.sell(negative=True, rollback=rollback):
             super().remove_item(item)
+            self.column_counts = counts
+            if self.chosen_item is not None and self.chosen_item > index:
+                self.chosen_item -= 1
             self.recalculate_targets()
             if game.round_instance:
                 game.round_instance.sequences.prune()
@@ -504,22 +581,17 @@ class PlayerInventory(Inventory):
     def draw_grid(self, surface):
         slots = self.slot_rects()
         layer = pygame.Surface((self.width, self.height+10), pygame.SRCALPHA)
-        for i, slot in enumerate(slots):
-            rect = slot.move(-self.config.ui_pos[0], -self.position.y+5).inflate(6, 6)
-            extra = i % self.columns > 0 or i // self.columns >= self.config.inventory_size
-            color = design.VIOLET if extra else design.CYAN
+        cells = self.cells() + [(col,row) for col,(n,limit) in enumerate(zip(self.layout(),self.capacities()))
+                                for row in range(n,limit)]
+        for i, (slot,(col,row)) in enumerate(zip(slots,cells)):
+            color = design.VIOLET if col or row >= self.config.inventory_size else design.CYAN
             empty = i >= len(self.items)
-            if empty:
-                # The first empty row starts below the last full card in its column.
-                # Reserve one visible band per vacancy, including partial bonus rows.
-                col = i % self.columns
-                filled = len(range(col, len(self.items), self.columns))
-                remaining = len(range(col, len(slots), self.columns)) - filled
-                start = slots[col + (filled-1)*self.columns].bottom + 7 if filled else slots[col].top
-                end = slots[col + (filled+remaining-1)*self.columns].bottom
-                step = (end-start+4) / remaining
-                rect.top = round(start - self.position.y + 5 + (i//self.columns-filled)*step)
-                rect.height = max(1, round(step)-4)
+            rect = slot.move(-self.config.ui_pos[0], -self.position.y+5)
+            if slot.h < 18:
+                pygame.draw.line(layer, (*color,65), (rect.x,rect.y), (rect.right-2,rect.y))
+                continue
+            if not empty:
+                rect.inflate_ip(4,4)
             pygame.draw.rect(layer, (*design.INK, 46), rect, border_radius=4)
             pygame.draw.rect(layer, (*color, 29), rect, 1, 4)
             for x, sign in ((rect.left+3, 1), (rect.right-4, -1)):
@@ -555,12 +627,12 @@ class PlayerInventory(Inventory):
                 if in_question.pos.distance_to(in_question.target_position) < 12:
                     self.chosen_item = None if self.chosen_item == i else i
                 elif mouse_pos[0] <= self.config.ui_pos[0] + self.width:
-                    chosen = self.items[self.chosen_item] if self.chosen_item is not None else None
-                    closest = min(range(len(self.items)), key=lambda j:
-                                  in_question.pos.distance_to(self.items[j].target_position))
-                    self.items.insert(closest, self.items.pop(i))
-                    if chosen is not None:
-                        self.chosen_item = self.items.index(chosen)
+                    col = min(range(self.columns), key=lambda c: abs(mouse_pos[0]-self.column_center(c)))
+                    occupied = [slot for slot,(c,_) in zip(self.slot_rects(), self.cells()) if c == col]
+                    row = sum(slot.top <= mouse_pos[1] for slot in occupied)-1
+                    if occupied and mouse_pos[1] > occupied[-1].centery:
+                        row = len(occupied)
+                    self.move_to(in_question, col, max(0,row))
                 self.recalculate_targets()
                 self.dragging_item = None
                 if self.deletion_zone.collidepoint(mouse_pos):

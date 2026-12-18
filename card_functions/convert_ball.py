@@ -1,4 +1,5 @@
 from game_objects import Ball
+import hardware
 import game_context
 from game_effects import aura
 
@@ -20,6 +21,8 @@ def effect(ball_name, arbiters=None, card=None):
             new_ball.activate(game.field.space, ball.body.position)
             new_ball.inherit_flight(ball)
             new_ball.body.velocity = ball.body.velocity
+            if game.round_instance.ball_launched:
+                hardware.roll(new_ball)
             aura(new_ball)
             return True
     return False

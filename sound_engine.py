@@ -22,7 +22,7 @@ class SoundEngine:
                 cue = pygame.mixer.Sound(str(path))
             except pygame.error:
                 continue
-            self.sounds.setdefault(path.stem.split('_v')[0], []).append(cue)
+            self.sounds.setdefault(path.stem.rsplit('_v',1)[0], []).append(cue)
         try:
             pygame.mixer.music.load(str(root / 'night_orbit.ogg'))
             self.music = True

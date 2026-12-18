@@ -7,6 +7,8 @@ def effect(chance, arbiters=None, card=None):
     game = game_context.game
     for arb in arbiters:
         if arb.shape.type == 'ball':
+            if arb.flags.get('shattered'):
+                return False
             if arb in game.round_instance.ball_queue:
                 return True
             if random() < chance:

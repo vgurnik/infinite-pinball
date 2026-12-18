@@ -1,14 +1,31 @@
 import pygame
 import design
-from utils.text import multiline, loc, format_card_description
+from utils.text import multiline, loc
 import utils.textures
 from config import fontfile
 import game_context
 
 
-def aura(subject, color=None, seconds=.45):
+def aura(subject, color=None, seconds=.45, style=None):
     """Attach the pulse to the entity, so it follows movement, scaling and reordering."""
     subject.aura = (color or design.CYAN, pygame.time.get_ticks(), max(1, seconds * 1000))
+    subject.aura_style = style
+
+
+def riff_outline(surface, rect, phase):
+    # Alternating peaks vary with the beat without consuming the gameplay RNG.
+    points = []
+    step = int(phase * 9)
+    for start, end, normal in ((rect.topleft, rect.topright, (0, -1)),
+                                (rect.topright, rect.bottomright, (1, 0)),
+                                (rect.bottomright, rect.bottomleft, (0, 1)),
+                                (rect.bottomleft, rect.topleft, (-1, 0))):
+        for i in range(12):
+            peak = (5 + (i*3 + step*5) % 7) * (1-phase) if i%2 else 0
+            points.append(tuple(round(a+(b-a)*i/12 + n*(3+peak))
+                                for a,b,n in zip(start, end, normal)))
+    for size, color in [(6, (116, 28, 54)), (3, (253, 60, 75)), (1, (255, 164, 125))]:
+        pygame.draw.lines(surface, color, True, points, max(1, round(size * (1-phase))))
 
 
 def draw_aura(subject, surface):
@@ -19,6 +36,9 @@ def draw_aura(subject, surface):
     phase = (pygame.time.get_ticks() - start) / duration
     if phase >= 1:
         subject.aura = None
+        return
+    if subject.aura_style == 'riff':
+        riff_outline(surface, subject.rect, phase)
         return
     pad = 3 + round(phase * 9)
     width = max(1, round(4 * (1 - phase)))
@@ -49,10 +69,17 @@ class ContextWindow:
             return
         blocks = []
         if self.mode == 'description':
-            description = format_card_description(loc(self.item.properties['description']),
-                                                  self.item.effects, self.item.flags)
-            blocks = [(loc(self.item.name), design.GOLD), (description, design.TEXT),
-                      ('$' + str(self.item.properties['price']), design.GOLD)]
+            from readouts import card_details
+            description, current = card_details(self.item)
+            shop = game_context.game.shop
+            key = 'buy_price' if shop and self.item in shop.items else 'price'
+            props = self.item.properties
+            blocks = [(loc(self.item.name), design.GOLD), (description, design.TEXT)]
+            if current:
+                blocks.append((current, design.GOLD))
+            price = props[key]
+            color = design.price_color(props) if key == 'buy_price' else design.GOLD
+            blocks.append(('$' + str(price), color))
             rarity = self.item.properties.get('rarity')
             if rarity:
                 spec = game_context.game.config.rarities[self.item.properties['type']][rarity]
@@ -66,6 +93,8 @@ class ContextWindow:
         width = max(image.get_width() for image in images) + 20
         height = sum(image.get_height() for image in images) + 12 + 6 * len(images)
         x = max(0, min(self.x, surface.get_width() - width))
+        if self.mode == 'description' and self.item.rect.left >= width + 10 and self.x + width > surface.get_width():
+            x = self.item.rect.left - width - 10
         y = max(0, min(self.y, surface.get_height() - height))
         design.panel(surface, (x, y, width, height), design.CYAN)
         offset = y + 9

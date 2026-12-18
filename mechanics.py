@@ -22,6 +22,8 @@ def tags(subject):
             result.add(data[key])
     if hasattr(subject, 'shape'):
         result.update(('object', subject.shape.type))
+    if data.get('type') == 'card' and not data.get('effects'):
+        result.add('passive')
     if hasattr(subject, 'effects'):
         for effect in subject.effects:
             if effect.get('usage'):

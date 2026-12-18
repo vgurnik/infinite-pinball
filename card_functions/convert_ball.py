@@ -18,6 +18,7 @@ def effect(ball_name, arbiters=None, card=None):
             if persistent:
                 game.field.balls.append(new_ball)
             new_ball.activate(game.field.space, ball.body.position)
+            new_ball.inherit_flight(ball)
             new_ball.body.velocity = ball.body.velocity
             aura(new_ball)
             return True

@@ -9,6 +9,7 @@ class SoundEngine:
         self.sounds = {}
         self.channels = {}
         self.rng = random.Random()
+        self.last = {}
         self.music = False
         if not pygame.mixer.get_init():
             return
@@ -41,7 +42,9 @@ class SoundEngine:
     def play(self, sound_name, channel=None):
         choices = self.sounds.get(sound_name)
         if choices:
-            sound = self.rng.choice(choices)
+            options = [sound for sound in choices if sound != self.last.get(sound_name)]
+            sound = self.rng.choice(options or choices)
+            self.last[sound_name] = sound
             if channel in self.channels:
                 self.channels[channel].play(sound)
             else:

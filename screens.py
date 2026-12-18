@@ -7,6 +7,7 @@ from utils.text import format_text, loc
 from ui import Button, Ui
 from config import fontfile
 import game_context
+import rules
 import design
 from save_system import checkpoint as save, save_pref
 
@@ -118,8 +119,7 @@ def open_pack(items, start, kind, amount, opening_sprite):
             action = game.inventory.handle_event(event) or {}
             sold = action.get('try_selling')
             used = action.get('try_using')
-            if sold and game.inventory.remove_item(sold):
-                game.money += sold.properties['price']
+            if sold and game.inventory.sell_item(sold):
                 game.sound.play('coins+')
                 warning = ''
             elif used and used.usable('shop') and used.use():
@@ -133,6 +133,7 @@ def open_pack(items, start, kind, amount, opening_sprite):
                         opening_inventory.remove_item(chosen)
                     taken = amount if kind == 'all' else taken + 1
                     game.sound.play('install')
+                    rules.prices()
                     if game.pending_pack:
                         game.pending_pack.update(taken=taken, items=[i.properties for i in opening_inventory.items])
                     if taken >= amount:
@@ -205,7 +206,7 @@ def offer_tutorial():
     game = game_context.game
     design.background(game.screen)
     choice = overlay_menu(game.screen, 'tutorial.ask', ['tutorial.yes', 'tutorial.no'])
-    game.tutorial_pending = ['round', 'shop', 'field_modification'] if choice == 'tutorial.yes' else []
+    game.tutorial_pending = ['round', 'shop', 'field_modification', 'boss'] if choice == 'tutorial.yes' else []
     game.tutorial_seen = True
     save_pref()
 
@@ -415,7 +416,12 @@ def round_results_overlay(score, min_score):
             game.config.extra_award_per_ball + game.immediate['$per_ball'])
     interest_reward = max(min(int((game.config.interest_rate + game.immediate['interest']) * game.money), (
             game.config.interest_cap + game.immediate['interest_cap'])), 0)
+    if rules.cards('audit'):
+        interest_reward = 0
     if score >= min_score:
+        game.immediate['paid_interest'] = interest_reward
+        if interest_reward:
+            game.callback('interest')
         game.money += award + order_reward + ball_reward + interest_reward
         game.money += sum(value for value, _ in game.immediate['$additional'])
 

@@ -77,6 +77,11 @@ class Ball(GameObject):
         self.shape.friction = config.get("friction", 0.9)
         self.shape.collision_type = 1  # for collisions
 
+    def inherit_flight(self, original):
+        for key in ('contacts', 'recoil', 'last_touch', 'trail', 'first_launch'):
+            if key in original.flags:
+                self.flags[key] = original.flags[key]
+
     def activate(self, space, position=None):
         self.anchor = None
         old_pos = self.body.position

@@ -282,9 +282,9 @@ def test_tutorial_preference_and_replay(game, monkeypatch):
     events(monkeypatch, *[[key(pygame.K_RETURN)]]*3)
     assert screens.tutorial('round') and not screens.tutorial('round')
     save_system.load_pref(game)
-    assert game.tutorial_pending == ['shop', 'field_modification']
+    assert game.tutorial_pending == ['shop', 'field_modification', 'boss']
     events(monkeypatch, [pygame.event.Event(pygame.MOUSEBUTTONDOWN, button=1, pos=(635, 460))],
-           *[[key(pygame.K_RETURN)]]*6, [key(pygame.K_ESCAPE)])
+           *[[key(pygame.K_RETURN)]]*7, [key(pygame.K_ESCAPE)])
     screens.settings_menu()
     assert not game.tutorial_pending
 
@@ -341,6 +341,12 @@ def test_original_catalog_acquire_play_and_serialize(game):
                     game.callback('round_start', game.field.objects + r.active_balls)
                     r.ball_launched = True
                     if card.usable('round'):
+                        if 'film' in card.tags:
+                            r.state['film'] = game.config.shop_items['card'][0]
+                        if 'rewind' in card.tags:
+                            r.update_motion(.05)
+                        if 'aim' in card.tags:
+                            r.aim_point = pygame.Vector2(300, 240)
                         assert card.use(), card.name
                         assert game.inventory.remove_item(card), card.name
                         if card.duration:

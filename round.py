@@ -1,11 +1,13 @@
 import random
+import rules
 from mechanics import Sequences
+from table_rules import TableRules
 import pygame
 import design
 import pymunk
 
 from inventory import PlayerInventory
-from game_effects import HitEffect, DisappearingItem
+from game_effects import HitEffect, DisappearingItem, aura
 from utils.textures import display_screen
 from utils.text import format_number
 import screens
@@ -14,7 +16,7 @@ from save_system import checkpoint as save
 import game_context
 
 
-class PinballRound:
+class PinballRound(TableRules):
     def __init__(self):
         game = game_context.game
         self.screen = game.screen
@@ -42,6 +44,7 @@ class PinballRound:
         self.launch_key_down = False
 
         self.streak = 0
+        self.readout_time = 0
         self.streak_time = 0.0
         self.score = 0
         self.hit_effects = []
@@ -57,16 +60,20 @@ class PinballRound:
         self.field.space.add_collision_handler(2, 3).begin = lambda arbiter, space, data: False
 
         self.time_accumulator = 0
+        self.init_rules()
 
     def start_challenge(self, resuming=False):
         if self.boss == 'gravity' and not resuming:
             self.field.space.gravity *= 1.35
-        if self.boss == 'heat':
-            for obj in self.field.objects:
-                if obj.shape.type != 'flipper':
-                    obj.heat_limit = 4
+        for obj in self.field.objects:
+            if obj.shape.type != 'flipper':
+                obj.heat_limit = self.threshold()
 
     def on_launch(self):
+        self.state['launches'] += 1
+        for ball in self.active_balls:
+            ball.flags['last_touch'] = self.state['elapsed']
+        self.state['auto'] = 0
         if self.boss == 'maintenance':
             candidates = [obj for obj in self.field.objects
                           if obj.shape.type != 'flipper' and not obj.disabled]
@@ -95,8 +102,17 @@ class PinballRound:
         if hasattr(target, 'bumped'):
             target.bumped = .1
         target.activations += 1
+        metal = rules.cards('mass')
+        if metal and not target.shape.sensor:
+            game_context.game.sound.play('riff', 'effects')
+            for source in metal:
+                aura(source, design.RED, .38, 'riff')
         arbiters = [ball, target]
+        if target.shape.type == 'flipper':
+            ball.flags['recoil'] = True
         hit = not target.cooldown and target.shape.type != 'flipper'
+        if hit:
+            ball.flags['contacts'] = ball.flags.get('contacts', 0) + 1
         self.can_repeat = hit
         self.repeats = 0
         ready = [obj for obj in arbiters if not obj.cooldown]
@@ -109,6 +125,9 @@ class PinballRound:
             for obj in ready:
                 obj.cooldown = obj.cooldown_timer = 0
             self.resolve_hit(arbiters, hit, index + 1)
+        if hit:
+            ball.flags['recoil'] = False
+        ball.flags['last_touch'] = self.state['elapsed']
         return True
 
     def resolve_hit(self, arbiters, hit, repeat):
@@ -119,6 +138,8 @@ class PinballRound:
         y -= repeat * 26
         data = self.immediate
         data.update(score=0, bonus=0, money=0, multi=1, mult_bonus=0, hits=[])
+        data.update(air=self.state['elapsed'] - ball.flags.get('last_touch', 0),
+                    contributions=[], repeat=repeat, earned=0)
         signals = {'repeat' if repeat else 'physical'}
         if hit:
             signals.update({'hit'} | ball.tags | target.tags)
@@ -126,12 +147,17 @@ class PinballRound:
                 game.stats['hits'] += 1
             self.sequences.feed('hit', signals, arbiters)
         game.callback('collision', arbiters, signals)
+        if hit:
+            game.callback('bonuses_ready', arbiters)
         if data['score'] or data['bonus'] or data['money']:
             game.callback('scoring_collision', arbiters)
         points = data['score'] + data['bonus']
         if points:
-            base = game.flags['base_mult'] + data['mult_bonus']
+            base = rules.base_multiplier() + data['mult_bonus']
             add = points * base * data['multi']
+            self.readout = data['bonus'], base, data['multi']
+            self.readout_hand = self.inventory.items + self.applied_cards.items
+            self.readout_time = .65
             s_str = ('+' if add >= 0 else '-') + format_number(abs(points))
             for factor in (base, data['multi']):
                 if factor != 1:
@@ -140,6 +166,8 @@ class PinballRound:
             self.hit_effects.append(HitEffect(pos, s_str, design.CYAN if add > 0 else design.RED))
             y += 20
             self.score = round(self.score + add, 6)
+            data['earned'] = add
+            game.callback('hit_settled', arbiters)
             if add > 0:
                 self.streak += 1
                 self.streak_time = 2.5
@@ -160,10 +188,12 @@ class PinballRound:
     def recharge(self):
         if len(self.ball_queue) == 0:
             return False
+        self.readout_time = 0
         self.streak_time = self.streak = 0
         self.active_balls.append(self.ball_queue.pop())
         self.ball_queue_coords.pop()
         self.active_balls[-1].activate(self.field.space, self.config.ball_start)
+        self.prepare_ball(self.active_balls[-1])
         game_context.game.callback("recharge", arbiters=[self.active_balls[-1]])
         self.ball_launched = False
         self.field.ramp_gate.sensor = self.field.ramp_recline.sensor = True
@@ -174,14 +204,26 @@ class PinballRound:
 
     def advance_effects(self, dt):
         game = game_context.game
+        self.readout_time = max(0, self.readout_time - dt)
         self.streak_time = max(0, self.streak_time - dt)
         if not self.streak_time:
             self.streak = 0
+        threshold = self.threshold()
+        bypass = self.active('bypass')
         # Update board objects
         for obj in self.field.objects[:]:
+            if obj.shape.type != 'flipper':
+                obj.heat_limit = threshold
+                if bypass:
+                    obj.activations = 0
             was_hot = obj.cooldown > 1
             obj.update(dt)
             if not was_hot and obj.cooldown > 1 and obj.shape.type != 'flipper':
+                if game.flags['fuse'] and not self.state['fuse']:
+                    obj.cooldown = obj.cooldown_timer = .35
+                    obj.activations = 0
+                    self.state['fuse'] = True
+                    game.sound.play('short')
                 game.callback('cooldown', [obj])
 
         for card in self.applied_cards.items[:]:
@@ -194,9 +236,7 @@ class PinballRound:
                     all_active = False
                     break
             if not all_active:
-                card.end_use()
-                self.applied_cards.remove_item(card)
-                self.hit_effects.append(DisappearingItem(card, 0.5))
+                self.expire(card)
 
     def draw(self, dt):
         game = game_context.game
@@ -246,6 +286,7 @@ class PinballRound:
             ball.move((self.config.ball_queue_x, self.ball_queue_coords[i]))
             ball.draw(field_surface)
 
+        self.draw_devices(field_surface, dt)
         self.screen.blit(field_surface, self.field.position)
 
         self.ui.draw(self.screen, tooltips=False)
@@ -317,6 +358,8 @@ class PinballRound:
             self.immediate["splash"] = []
             self.time_accumulator += dt
             for event in pygame.event.get():
+                if self.handle_target(event):
+                    continue
                 ui_return = self.ui.handle_event(event)
                 if ui_return == "round_over" and self.score >= game.score_needed:
                     exit_option = ui_return
@@ -343,6 +386,7 @@ class PinballRound:
                                 screens.settings_menu()
                             _ = clock.tick(self.config.fps)
                         elif event.key == pygame.K_SPACE and not self.ball_launched:
+                            self.state["auto"] = 0
                             self.launch_key_down = True
                         elif event.key in [pygame.K_LEFT, pygame.K_RIGHT, pygame.K_DOWN, pygame.K_a, pygame.K_s,
                                            pygame.K_d]:
@@ -360,25 +404,26 @@ class PinballRound:
                         elif event.key in [pygame.K_LEFT, pygame.K_RIGHT, pygame.K_DOWN, pygame.K_a, pygame.K_s,
                                            pygame.K_d]:
                             game.sound.play('flipper_off')
+                self.applied_cards.handle_event(event)
                 ret = self.inventory.handle_event(event)
                 if ret:
-                    if "try_selling" in ret and self.inventory.remove_item(ret["try_selling"]):
-                        game.money += ret["try_selling"].properties["price"]
+                    if "try_selling" in ret and self.inventory.sell_item(ret["try_selling"]):
                         self.hit_effects.append(DisappearingItem(ret["try_selling"], 0.5))
                         game.sound.play("coins+")
                     elif "try_using" in ret:
                         item = ret["try_using"]
-                        if not item.usable("round") or not item.use():
-                            game.sound.play("buzz_low")
-                            continue
-                        if self.inventory.remove_item(item):
-                            if any(e["duration"] for e in item.effects):
-                                self.applied_cards.add_item(item)
-                            else:
-                                self.hit_effects.append(DisappearingItem(item, 0.4))
-                            game.sound.play("install")
-                        else:
-                            item.end_use()
+                        if 'aim' in item.tags:
+                            point = self.table_point(event.pos) if getattr(event, 'button', None) == 1 else None
+                            if not point:
+                                if self.ball_launched:
+                                    self.aiming = item
+                                else:
+                                    game.sound.play('buzz_low')
+                                continue
+                            self.aim_point = point
+                        if not self.play_card(item):
+                            game.sound.play('buzz_low')
+                        self.aim_point = self.aiming = None
 
             if not self.running:
                 break
@@ -388,7 +433,7 @@ class PinballRound:
                     ball.remove(self.field.space)
                     self.active_balls.remove(ball)
                     game.sound.play('buzz_high', 'round')
-                    game.callback("ball_lost", arbiters=[ball])
+                    self.ball_lost(ball)
 
             if len(self.active_balls) == 0 and not self.recharge():
                 exit_option = "round_over"
@@ -398,7 +443,7 @@ class PinballRound:
             # Ramp gate control.
             all_launched = True
             for ball in self.active_balls:
-                if self.ball_launched:
+                if self.ball_launched and not self.active('freeze'):
                     self.unstick(ball, dt)
                 if not self.ball_launched and ball.body.position.x > self.config.right_wall_x:
                     xb = ball.body.position.x
@@ -448,13 +493,18 @@ class PinballRound:
 
             # Simulate game physics.
             while self.time_accumulator >= self.config.max_dt:
+                if self.active('freeze'):
+                    self.freeze_step(self.config.max_dt)
+                    self.time_accumulator -= self.config.max_dt
+                    continue
+                self.update_motion(self.config.max_dt)
                 if not self.ball_launched and self.launch_key_down:
                     self.launch_charge += self.config.max_dt * self.config.launch_charge_rate
                     self.launch_charge = min(self.launch_charge, self.config.launch_max_impulse)
 
                 for ball in self.active_balls:
                     ball.update(self.config.max_dt)
-                    if ball.body.velocity.length > ball.max_speed:
+                    if ball.body.velocity.length > ball.max_speed and not self.active('bypass'):
                         ball.body.velocity = ball.body.velocity.normalized() * ball.max_speed
                 self.advance_effects(self.config.max_dt)
                 self.field.update(self.config.max_dt)

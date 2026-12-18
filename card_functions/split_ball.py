@@ -9,6 +9,8 @@ def effect(arbiters=None, card=None):
             game.round_instance.active_balls.append(Ball(ball.config, ball.body.position, ball.sprite))
             game.round_instance.active_balls[-1].activate(game.field.space)
             twin = game.round_instance.active_balls[-1]
+            twin.flags.update(first_launch=ball.flags.get('first_launch', False),
+                              last_touch=game.round_instance.state['elapsed'])
             twin.body.velocity = ball.body.velocity.rotated(0.35) + (100, -60)
             ball.body.velocity = ball.body.velocity.rotated(-0.35) - (100, 0)
             return True

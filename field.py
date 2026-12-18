@@ -222,15 +222,18 @@ class Field:
         else:
             return False
         self.objects.append(obj)
+        game_context.game.callback('installed', [obj])
         return True
 
-    def delete(self, mouse_object):
+    def delete(self, mouse_object, notify=True):
         if issubclass(mouse_object.__class__, game_objects.GameObject):
             if mouse_object.shape.type == 'flipper':
                 return False
             if mouse_object in self.objects:
                 self.objects.remove(mouse_object)
                 self.space.remove(mouse_object.body, mouse_object.shape)
+                if notify:
+                    game_context.game.callback('destroyed', [mouse_object])
                 return True
             return False
         mouse_pos = mouse_object
@@ -238,7 +241,5 @@ class Field:
             if obj.shape.point_query((mouse_pos[0] - self.position[0],
                                       mouse_pos[1] - self.position[1])).distance <= 5:
                 if obj.shape.type != 'flipper':
-                    self.objects.remove(obj)
-                    self.space.remove(obj.body, obj.shape)
-                    return True
+                    return self.delete(obj, notify)
         return False

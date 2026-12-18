@@ -106,10 +106,8 @@ def format_card_description(text: str, effects, flags):
                     to_ret = ""
                 break
         text = text.replace(f"#[{param}]", to_ret)
-    percentages = re.findall(r"(\d+(?:\.\d+)?)%", text)
-    for percentage in percentages:
-        text = text.replace(f"{percentage}%", f"{float(percentage):.0%}")
-    return text
+    # Fractional probabilities in existing cards use "0.3%". Literal "30%" is already scaled.
+    return re.sub(r"(?<![\d.])(0\.\d+|1(?:\.0+)?)%", lambda m: f"{float(m[1]):.0%}", text)
 
 
 def loc(text):

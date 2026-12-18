@@ -1,10 +1,14 @@
 import game_context
 
 
+def unique_balls():
+    balls = [ball.config['name'] for ball in game_context.game.field.balls]
+    return len(balls) == len(set(balls))
+
+
 def effect(difference, mode, arbiters=None, card=None):
     game = game_context.game
-    balls = [ball.config["name"] for ball in game.field.balls]
-    if len(balls) != len(set(balls)):
+    if not unique_balls():
         return False
     if mode == 's':
         game.round_instance.immediate["mult_bonus"] += difference

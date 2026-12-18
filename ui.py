@@ -5,6 +5,8 @@ from utils.text import format_text, loc
 from config import fontfile
 from inventory import InventoryItem
 import game_context
+import rules
+import readouts
 import design
 
 
@@ -61,6 +63,7 @@ class Ui:
         self.reroll_button = Button(loc("ui.button.reroll"), self.config.ui_reroll_pos,
                                     (self.config.ui_butt_width_2, 40), (0, 255, 100), 36, offset=self.position)
         self.context = ContextWindow()
+        self.arrival = None
 
     def change_mode(self, mode):
         assert mode in ['shop', 'round', 'round_finishable', 'field_modification', 'results']
@@ -100,7 +103,8 @@ class Ui:
                 for i, ball in enumerate(r.ball_queue[-6:]):
                     ball.sprite.draw(ui_surface, (230-i*21,164), (20,20))
                 if not r.ball_launched:
-                    design.label(ui_surface, loc('design.launch'), (20,196), 20, design.CYAN)
+                    caption = loc('design.launch') if not r.state['auto'] else loc('design.auto') + f"  {r.state['auto']:.1f}"
+                    design.label(ui_surface, caption, (20,196), 20, design.CYAN)
                     count = round(20*r.launch_charge/self.config.launch_max_impulse)
                     for i in range(20):
                         color = (design.CYAN if i < 16 else design.GOLD) if i < count else design.EDGE
@@ -120,8 +124,11 @@ class Ui:
             self.field_button.draw(ui_surface)
             if self.mode == 'shop':
                 self.reroll_button.caption = format_text('{} ${}', 'ui.button.reroll', game.reroll_cost)
-                self.reroll_button.draw(ui_surface, game.money < game.reroll_cost)
+                self.reroll_button.draw(ui_surface, not rules.affordable(game.reroll_cost))
             design.label(ui_surface, format_text('ui.text.next_score', req), self.config.ui_min_score_pos, 22)
+            if rules.cards('credit'):
+                design.label(ui_surface, format_text('design.credit', rules.credit_limit()),
+                             self.config.ui_score_pos, 18, design.RED if game.money < 0 else design.CYAN)
         progress = format_text('ui.text.round', game.round+1)
         if game.round < len(self.config.min_score):
             progress += f' / {len(self.config.min_score)}'
@@ -129,9 +136,17 @@ class Ui:
             progress += '   +'
         design.label(ui_surface, progress, self.config.ui_round_pos, 22, design.VIOLET)
         design.label(ui_surface, format_text('$ {}', game.money), self.config.ui_money_pos, 22, design.GOLD)
-        multi = design.fitted(format_text('x{}', game.flags['base_mult']), 22, 88, design.CYAN)
-        ui_surface.blit(multi, multi.get_rect(midright=(260, 286)))
-        design.label(ui_surface, loc('design.inventory'), (82, 280), 16, design.MUTED)
+        (bonus, base, factor), recent = readouts.indicators()
+        values = (readouts.signed(bonus) if bonus else '-',
+                  'x' + readouts.number(base), 'x' + readouts.number(factor))
+        for i, (value, color) in enumerate(zip(values, (design.GOLD, design.CYAN, design.VIOLET))):
+            rect = self.indicator_rect(i)
+            design.panel(ui_surface, rect, color)
+            if recent:
+                pygame.draw.line(ui_surface, color, (rect.x+9,rect.bottom-5), (rect.right-9,rect.bottom-5), 2)
+            text = design.fitted(value, 22, rect.w-10, color)
+            ui_surface.blit(text, text.get_rect(center=rect.center))
+        design.label(ui_surface, loc('design.inventory'), (82, 308), 16, design.MUTED)
         surface.blit(ui_surface, self.position)
         if self.mode in ['round', 'round_finishable', 'field_modification']:
             building = self.mode == 'field_modification'
@@ -146,6 +161,11 @@ class Ui:
         if game.boss and self.mode != 'results':
             shop = self.mode == 'shop'
             rect = pygame.Rect(730, 13, 490, 82) if shop else pygame.Rect(1068, 460, 202, 112)
+            if shop and self.arrival is not None:
+                t = min(1., (pygame.time.get_ticks() - self.arrival) / 650)
+                rect.x += round(560 * (1-t)**3 - 10 * (1-t) * t)
+                if t >= 1:
+                    self.arrival = None
             design.panel(surface, rect, design.RED)
             title, *details = loc('boss.' + game.boss)
             lines = [title, ' '.join(details)] if shop else [title, *details]
@@ -155,10 +175,16 @@ class Ui:
         if tooltips:
             self.context.draw(surface)
 
+    @staticmethod
+    def indicator_rect(index):
+        return pygame.Rect(11+87*index, 265, 83, 36)
+
     def update(self, _dt):
         mpos = mouse_scale(pygame.mouse.get_pos())
-        if pygame.Rect(self.position[0] + 185, 272, 86, 28).collidepoint(mpos):
-            self.context.update(mpos, 'text', loc('design.score_help'))
+        metric = next((i for i in range(3) if self.indicator_rect(i).move(self.position).collidepoint(mpos)), None)
+        if metric is not None:
+            state = 'design.metric_hit' if readouts.indicators()[1] else 'design.metric_live'
+            self.context.update(mpos, 'text', loc('design.metrics')[metric] + '\n' + loc(state))
             self.context.set_visibility(True)
         elif self.mode in ['shop', 'field_modification'] and self.play_button.is_hovered():
             self.context.update(mpos, 'text', loc("ui.message.play_description"))

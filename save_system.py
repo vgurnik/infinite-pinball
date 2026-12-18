@@ -79,7 +79,7 @@ def load_pref(game):
     pref = _read(game.config.pref_path) or {}
     config = game.config
     game.tutorial_seen = bool(pref.get('tutorial_seen'))
-    game.tutorial_pending = [stage for stage in ('round', 'shop', 'field_modification')
+    game.tutorial_pending = [stage for stage in ('round', 'shop', 'field_modification', 'boss')
                              if isinstance(pref.get('tutorial_pending'), list) and stage in pref['tutorial_pending']]
     if pref.get('lang') in config.langs:
         config.lang = pref['lang']
@@ -145,7 +145,7 @@ def _round_snapshot(r):
     # Queue and live balls share identities with the permanent stock, except split balls.
     def snapshot(ball):
         return dict(_physical(ball), index=r.field.balls.index(ball) if ball in r.field.balls else None)
-    return dict(history=r.sequences.history, score=r.score, streak=r.streak, streak_time=r.streak_time, launched=r.ball_launched, indicators=r.launch_indicators,
+    return dict(devices=r.state, history=r.sequences.history, score=r.score, streak=r.streak, streak_time=r.streak_time, launched=r.ball_launched, indicators=r.launch_indicators,
                 gravity=tuple(r.field.space.gravity), shields=r.field.shield_count,
                 gate=r.field.ramp_gate.sensor, ramp=r.field.ramp_recline.sensor,
                 queue=[snapshot(b) for b in r.ball_queue], active=[snapshot(b) for b in r.active_balls],
@@ -161,6 +161,7 @@ def _restore_round(game, state):
     r = game.round_instance
     f = game.field
     r.resuming = True
+    r.state.update(state.get('devices', {}))
     r.sequences.history = state.get('history', {})
     r.score, r.ball_launched = state['score'], state['launched']
     r.launch_indicators = state['indicators']
@@ -293,5 +294,16 @@ def _restore(game, data):
     game.shop = None
     if data.get('shop') is not None:
         game.shop = Inventory()
-        game.shop.items = [_restore_item(record) for record in data['shop']]
+        for record in data['shop']:
+            # Older shops stored a one-slot backpack. Preserve the offer price and position.
+            if record['properties']['name'] == 'immediate.backpack.name':
+                if game.inventory.columns >= 3:
+                    continue
+                spec = next(p for p in game.config.shop_items['immediate'] if p['sprite'] == 'backpack')
+                props = dict(record['properties'], effects=spec['effects'], functional=spec['functional'])
+                offer = InventoryItem.from_catalog(props, record['pos'])
+                offer.properties.update(props)
+                game.shop.items.append(offer)
+            else:
+                game.shop.items.append(_restore_item(record))
     game.pending_pack = data.get('pack')

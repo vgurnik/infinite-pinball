@@ -6,6 +6,7 @@ from utils.text import multiline, loc, multiline_in_rect
 from utils.textures import mouse_scale
 import effects
 import mechanics
+import rules
 from config import fontfile
 import game_context
 import design
@@ -205,10 +206,11 @@ class InventoryItem:
         if self.properties.get('type') == 'pack':
             amount = self.properties['amount']
             if amount[0] > 1 or amount[1] > 4:
-                badge = 'x2' if amount[0] > 1 else 'XL'
+                badge = 'x' + str(amount[0]) if amount[0] > 1 else 'XL'
                 design.panel(surface, (rect.right-39, rect.y+8, 42, 26), design.GOLD)
                 design.label(surface, badge, (rect.right-18, rect.y+21), 18, design.GOLD, True)
-        draw_aura(self, surface)
+        if getattr(self, 'aura_style', None) != 'riff':
+            draw_aura(self, surface)
         if self.active:
             max_left = 0
             for effect in self.effects:
@@ -366,10 +368,10 @@ class PlayerInventory(Inventory):
         self.recalculate_targets()
         return True
 
-    def find(self, source=None, scope='inventory', tags=None):
+    def find(self, source=None, scope='inventory', tags=None, *, prospective=False):
         """Other occupants, in row-major order. Never wrap across a row boundary."""
         origin = self.items.index(source) if source in self.items else None
-        if origin is None and source is not None and source is self.pending_item:
+        if origin is None and source is not None and (source is self.pending_item or prospective):
             origin = len(self.items)
         found = []
         for i, item in enumerate(self.items):
@@ -384,22 +386,36 @@ class PlayerInventory(Inventory):
                     found.append(item)
         return found
 
+    def slot_rects(self):
+        if self.explicit:
+            count = len(self.items)
+            step = min(170, self.height / max(1, count))
+            height = max(4, int(min(160, step-6)))
+            return [pygame.Rect(self.position.x, self.position.y + i*step, int(height*.75), height)
+                    for i in range(count)]
+        count = max(len(self.items), self.max_size)
+        rows = max(1, math.ceil(count / self.columns))
+        # Reserve a visible band even in a full column. Its center stays clickable.
+        gap = min(110, (self.width - 30) / self.columns)
+        h = max(4, int(min(144, (gap-10)*4/3, self.height / (1 + (rows-1)*.59))))
+        w = int(h*.75)
+        step = min(h+8, (self.height-h) / max(1, rows-1))
+        center = self.position.x + (self.width - 30) / 2
+        result = []
+        for i in range(count):
+            row, col = divmod(i, self.columns)
+            x = center + (col - (self.columns-1)/2)*gap - w/2
+            result.append(pygame.Rect(round(x), round(self.position.y+row*step), w, h))
+        return result
+
     def recalculate_targets(self):
         if not self.items:
             self.chosen_item = None
-            return
-        if self.chosen_item is not None:
+        elif self.chosen_item is not None:
             self.chosen_item = min(self.chosen_item, len(self.items)-1)
-        slots = len(self.items) if self.explicit else max(self.max_size, len(self.items))
-        rows = math.ceil(slots / self.columns)
-        step_x = (self.width - 30) / self.columns
-        step_y = min(170, self.height / rows)
-        height = max(4, int(min(160, step_y - 6, (step_x - 8) * 4/3)))
-        width = int(height * .75)
-        for index, item in enumerate(self.items):
-            row, col = divmod(index, self.columns)
-            item.card_size = item.rect.size = (width, height)
-            item.target_position = self.position + (col * step_x, row * step_y)
+        for item, slot in zip(self.items, self.slot_rects()):
+            item.card_size = item.rect.size = slot.size
+            item.target_position = pygame.Vector2(slot.topleft)
 
     def add_item(self, item: InventoryItem):
         if self.explicit:
@@ -450,27 +466,76 @@ class PlayerInventory(Inventory):
             super().remove_item(item)
             self.recalculate_targets()
             return True
+        game = game_context.game
+        if not rollback:
+            if (item.flags.get('count', 0) < item.properties.get('unlock_at', 0)
+                    or ('credit' in item.tags and game.money < 0)
+                    or ('audit' in item.tags and game.money < -item.properties['price'])):
+                self.context.update(item.rect.midright, 'text', 'design.blocked')
+                self.context.set_visibility(True)
+                game.sound.play('buzz_low')
+                return False
         overflow = max(0, len(self.items) - self.max_size)
         if not item.sell(negative=False, rollback=rollback):
             return False
         if len(self.items) - 1 <= self.max_size + overflow and item.sell(negative=True, rollback=rollback):
             super().remove_item(item)
             self.recalculate_targets()
-            game = game_context.game
             if game.round_instance:
                 game.round_instance.sequences.prune()
+            if 'markup' in item.tags or 'discount' in item.tags:
+                rules.prices()
             return True
         item.add(negative=False)
         return False
 
+    def sell_item(self, item):
+        if not self.remove_item(item):
+            return False
+        game = game_context.game
+        game.money += item.properties['price']
+        if item.properties['type'] == 'buildable':
+            game.callback('part_sold', [item])
+        return True
+
     def _over(self, item, point):
-        if self.explicit or item.dragging:
-            return item.rect.collidepoint(point)
-        cell = item.rect.copy()
-        cell.width = max(cell.width, int((self.width-30)/self.columns) - 6)
-        return cell.collidepoint(point)
+        return item.rect.collidepoint(point)
+
+    def draw_grid(self, surface):
+        slots = self.slot_rects()
+        layer = pygame.Surface((self.width, self.height+10), pygame.SRCALPHA)
+        for i, slot in enumerate(slots):
+            rect = slot.move(-self.config.ui_pos[0], -self.position.y+5).inflate(6, 6)
+            extra = i % self.columns > 0 or i // self.columns >= self.config.inventory_size
+            color = design.VIOLET if extra else design.CYAN
+            empty = i >= len(self.items)
+            if empty:
+                # The first empty row starts below the last full card in its column.
+                # Reserve one visible band per vacancy, including partial bonus rows.
+                col = i % self.columns
+                filled = len(range(col, len(self.items), self.columns))
+                remaining = len(range(col, len(slots), self.columns)) - filled
+                start = slots[col + (filled-1)*self.columns].bottom + 7 if filled else slots[col].top
+                end = slots[col + (filled+remaining-1)*self.columns].bottom
+                step = (end-start+4) / remaining
+                rect.top = round(start - self.position.y + 5 + (i//self.columns-filled)*step)
+                rect.height = max(1, round(step)-4)
+            pygame.draw.rect(layer, (*design.INK, 46), rect, border_radius=4)
+            pygame.draw.rect(layer, (*color, 29), rect, 1, 4)
+            for x, sign in ((rect.left+3, 1), (rect.right-4, -1)):
+                pygame.draw.lines(layer, (*color, 59), False,
+                                  [(x, rect.top+9), (x, rect.top+3), (x+sign*6, rect.top+3)], 1)
+            if empty or self.items[i].dragging:
+                x, y = rect.center
+                pygame.draw.line(layer, (*color, 68), (x-3,y), (x+3,y), 1)
+                pygame.draw.line(layer, (*color, 68), (x,y-3), (x,y+3), 1)
+        surface.blit(layer, (self.config.ui_pos[0], self.position.y-5))
 
     def handle_event(self, event):
+        if self.explicit:
+            if event.type == pygame.MOUSEMOTION:
+                super().handle_event(event)
+            return None
         mouse_pos = mouse_scale(getattr(event, "pos", pygame.mouse.get_pos()))
         if event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             # Iterate in reverse so that top-most drawn items are prioritized.
@@ -569,7 +634,7 @@ class PlayerInventory(Inventory):
             for item in reversed(self.items):
                 if self._over(item, mouse_pos) and item != self.dragging_item:
                     item.highlighted = True
-                    self.context.update(mouse_pos, 'description', item)
+                    self.context.update((self.config.ui_pos[0] + self.width, mouse_pos[1]), 'description', item)
                     self.context.set_visibility(True)
                     break
             else:
@@ -590,21 +655,27 @@ class PlayerInventory(Inventory):
             design.label(surface, loc('design.sell'), (x, y-21), 26, design.RED, True)
             design.label(surface, loc('ui.text.sell_zone'), (x, y+7), 18, design.TEXT, True)
             design.label(surface, 'TAB  /  MMB', (x, y+33), 16, design.MUTED, True)
-            if not self.items:
-                design.label(surface, loc('design.empty'), (170, 390), 22, design.MUTED, True)
-            if self.chosen_item is not None:
-                selected = self.items[self.chosen_item]
-                pygame.draw.rect(surface, design.GOLD, selected.rect.inflate(6,6), 3)
+            self.draw_grid(surface)
             design.label(surface, f'{len(self.items)} / {self.max_size}',
-                         (self.position.x, self.position.y - 25), 16)
-            cell_width = (self.width - 30) / self.columns
+                         (self.position.x, self.position.y - 24), 16)
+            focus = next((item for item in self.items if item.highlighted and not item.dragging), None)
+            selected = self.items[self.chosen_item] if self.chosen_item is not None else None
+            focus = focus or selected
             for item in self.items:
-                if item.dragging:
-                    continue
-                available = int(cell_width) - item.rect.width - 12
-                if available > 45:
-                    caption = design.fitted(loc(item.name), 20, available, design.RARITY.get(
-                        item.properties.get('rarity'), design.TEXT))
-                    if caption.get_width() <= available:
-                        surface.blit(caption, caption.get_rect(midleft=(item.rect.right+6, item.rect.centery)))
-        super().draw(surface, tooltips=tooltips)
+                if item is not focus and not item.dragging:
+                    item.draw(surface)
+            if focus and not focus.dragging:
+                # Keep the neighboring artwork out of transparent cutouts and sleeves.
+                pygame.draw.rect(surface, design.PANEL, focus.rect)
+                focus.draw(surface)
+            if selected and not selected.dragging:
+                pygame.draw.rect(surface, design.GOLD, selected.rect.inflate(6,6), 2, 4)
+            if self.dragging_item:
+                self.dragging_item.draw(surface)
+            for item in self.items:
+                if getattr(item, 'aura_style', None) == 'riff':
+                    draw_aura(item, surface)
+            if tooltips:
+                self.context.draw(surface)
+        else:
+            super().draw(surface, tooltips=tooltips)

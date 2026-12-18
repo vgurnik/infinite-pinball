@@ -1,6 +1,7 @@
 import json
 import random
 import mechanics
+import rules
 import pygame
 import design
 
@@ -120,6 +121,7 @@ class PinballGame:
                 left = x - 60 + (index - (len(offers) - 1) / 2) * spacing
                 self.shop.add_item(InventoryItem.from_catalog(properties, (round(left), y)))
         self.callback('reroll' if reroll else 'shop_create', [self.shop])
+        rules.prices()
 
     def pack_contents(self, properties):
         kind = properties['item_type']
@@ -127,7 +129,17 @@ class PinballGame:
         pool = self.config.shop_items[kind]
         count = properties['amount']
         if properties['kind'] == 'oneof':
-            return choose_items(count[1], pool, self.config.rarities[kind], exclude_pool=excluded)
+            selection = properties.get('selection')
+            if selection == 'pool':
+                pool = [p for p in pool if any(e.get('effect') == 'convert_ball' for e in p.get('effects', []))]
+            if selection == 'clearance':
+                pool = [p for p in pool if 0 < p['price'] <= 100]
+            offers = choose_items(count[1], pool, self.config.rarities[kind], exclude_pool=excluded)
+            if selection and len(offers) < count[1]:
+                return []
+            if selection == 'clearance':
+                return [dict(p, price=0) for p in offers]
+            return offers
         result = []
         for rarity, n in zip(('epic', 'negative'), count[1:]):
             offers = choose_items(n, pool, {rarity: {'value': 1}}, exclude_pool=excluded)
@@ -150,10 +162,14 @@ class PinballGame:
         self.ui.change_mode("shop")
         if _shop is None:
             self.stock_shop()
+            if self.boss:
+                self.ui.arrival = pygame.time.get_ticks()
+                self.sound.play('alarm', 'ui')
         else:
             self.shop = _shop
         shop = self.shop
         save_system.checkpoint()
+        rules.prices()
         if self.pending_pack:
             self.reveal_pack()
             clock.tick()
@@ -164,7 +180,7 @@ class PinballGame:
                 ui_return = self.ui.handle_event(event)
                 if ui_return is not None:
                     if ui_return == 'reroll':
-                        if self.money >= self.reroll_cost:
+                        if rules.affordable(self.reroll_cost):
                             self.money -= self.reroll_cost
                             if self.flags['reroll_mode'] == 'm':
                                 self.reroll_cost *= self.config.reroll_next
@@ -194,11 +210,11 @@ class PinballGame:
                 item = shop.handle_event(event)
                 if item is not None:
                     success = True
-                    if self.money >= item.properties["buy_price"]:
+                    if rules.affordable(item.properties["buy_price"]):
                         if item.properties["type"] in ["card", "buildable"]:
                             if self.inventory.add_item(item):
-                                self.money -= item.properties["buy_price"]
                                 shop.remove_item(item)
+                                rules.purchase(item)
                                 message = format_text("ui.message.purchased", item.name, item.properties['buy_price'])
                             else:
                                 message = loc("ui.message.not_enough_space")
@@ -207,7 +223,7 @@ class PinballGame:
                             if item.use():
                                 visual_effects.append(DisappearingItem(item, 0.3))
                                 shop.remove_item(item)
-                                self.money -= item.properties["buy_price"]
+                                rules.purchase(item)
                                 message = format_text("ui.message.purchased", item.name, item.properties['buy_price'])
                             else:
                                 message = format_text("ui.message.not_purchased", item.name)
@@ -219,7 +235,7 @@ class PinballGame:
                                 self.sound.play('buzz_low')
                                 message = loc('ui.message.empty_pack')
                                 continue
-                            self.money -= props['buy_price']
+                            rules.purchase(item)
                             shop.remove_item(item)
                             self.pending_pack = dict(items=cards, start=tuple(item.pos), kind=props['kind'],
                                                      amount=min(len(cards), props['amount'][0]),
@@ -236,9 +252,8 @@ class PinballGame:
                         self.sound.play("buzz_low")
                 ret = self.inventory.handle_event(event)
                 if ret:
-                    if "try_selling" in ret and self.inventory.remove_item(ret["try_selling"]):
+                    if "try_selling" in ret and self.inventory.sell_item(ret["try_selling"]):
                         visual_effects.append(DisappearingItem(ret["try_selling"], 0.1))
-                        self.money += ret["try_selling"].properties["price"]
                         message = format_text("ui.message.sold", ret['try_selling'].name,
                                               ret['try_selling'].properties['price'])
                         self.sound.play("coins+")
@@ -266,7 +281,7 @@ class PinballGame:
             shop.draw(self.screen, tooltips=False)
             for item in shop.items:
                 design.label(self.screen, '$ ' + str(item.properties['buy_price']),
-                             (item.rect.centerx, item.rect.bottom + 9), 16, design.GOLD, True)
+                             (item.rect.centerx, item.rect.bottom + 9), 16, design.price_color(item.properties), True)
 
             self.ui.draw(self.screen, tooltips=False)
             self.ui.update(dt)
@@ -283,6 +298,8 @@ class PinballGame:
             for layer in (self.ui, shop, self.inventory):
                 layer.context.draw(self.screen)
             if screens.tutorial('shop'):
+                clock.tick()
+            if self.round == 2 and self.boss and self.ui.arrival is None and screens.tutorial('boss'):
                 clock.tick()
             display_screen(self.screen)
             dt = clock.tick(self.config.fps) / 1000
@@ -317,8 +334,7 @@ class PinballGame:
                             return "continue"
                 ret = self.inventory.handle_event(event)
                 if ret:
-                    if "try_selling" in ret and self.inventory.remove_item(ret["try_selling"]):
-                        self.money += ret["try_selling"].properties["price"]
+                    if "try_selling" in ret and self.inventory.sell_item(ret["try_selling"]):
                         self.sound.play("coins+")
                     elif "try_using" in ret:
                         item = ret["try_using"]
@@ -328,9 +344,11 @@ class PinballGame:
                             item.offset = item.pos - pygame.Vector2(cursor)
                             placed = self.field.place(item)
                         elif item.usable('field_modification'):
-                            placed = self.field.delete(mouse_scale(getattr(event, 'pos', pygame.mouse.get_pos())))
+                            placed = self.field.delete(mouse_scale(getattr(event, 'pos', pygame.mouse.get_pos())), notify=False)
                         if placed:
                             self.inventory.remove_item(item)
+                            if item.properties["type"] != "buildable":
+                                self.callback('destroyed')
                             self.sound.play('install')
                         else:
                             self.sound.play('buzz_low')

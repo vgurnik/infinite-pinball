@@ -21,6 +21,7 @@ def effect(chance, arbiters=None, card=None):
                 if persistent:
                     game.field.balls.append(new_ball)
                 new_ball.activate(game.field.space, ball.body.position)
+                new_ball.inherit_flight(ball)
                 new_ball.body.velocity = ball.body.velocity
             else:
                 game.round_instance.active_balls.remove(ball)

@@ -24,15 +24,15 @@
     },
     "peak": {
       "name": "Peak",
-      "description": "Hit score x&[mult]\nLoses 0.25 per lost ball"
+      "description": "Hit score starts at x5\nLose 0.25 per lost ball"
     },
     "devil": {
       "name": "Contract",
-      "description": "Hit score x&[mult]\nGains 1 after each scoring hit\nBall loss resets it to x1 and money to $0"
+      "description": "Hit factor gains #[change_card_flag.1] per scoring hit\nBall loss resets it to x1 and money to $0"
     },
     "boost": {
       "name": "Lightning",
-      "description": "First scoring hit x&[mult]"
+      "description": "First scoring hit of each ball x10"
     },
     "cashback": {
       "name": "Cashback",
@@ -48,7 +48,7 @@
     },
     "adrenaline": {
       "name": "Adrenaline",
-      "description": "+0.01 to the base multiplier\nper scoring hit (currently +&[addition])\nResets when a ball is lost or loaded"
+      "description": "+#[change_score_multiplier.0] base mult per scoring hit\nResets on loss or reload"
     },
     "bonus": {
       "name": "Bonus",
@@ -100,7 +100,7 @@
     },
     "ticket": {
       "name": "Lucky Ticket",
-      "description": "Double your money\n(max $#[double_money.1])"
+      "description": "Double your balance\nGain up to $#[double_money.1]"
     },
     "bank_dep": {
       "name": "Bank deposit",
@@ -132,21 +132,189 @@
     },
     "brittle": {
       "name": "Brittle field",
-      "description": "Overheated parts break.\nBreak at least one to sell this card.\nParts broken: &[broken]\n\nDoes not take space\nin your inventory"
+      "description": "Overheated parts break\nBreak one part to sell\nTakes no slot"
     },
     "pro_mode": {
       "name": "Pro mode",
-      "description": "Score requirement is doubled for each round\nTo sell, you need to score 2x current score requirement\n\nDoes not take space in your inventory"
+      "description": "Doubles the round target\nScore twice the new target to sell\nTakes no slot"
     },
     "accumulator": {
       "name": "Accumulator",
       "description": "Hit score x#[multiply_score.0] for #[multiply_score.duration] s\n+#[change_effect_duration.1] s per scoring hit"
+    },
+    "plus": {
+      "name": "Makeweight",
+      "description": "+#[shot.1] points per hit"
+    },
+    "speed": {
+      "name": "Speedometer",
+      "description": "+#[shot.2] points at speed #[shot.1] or higher"
+    },
+    "turtle": {
+      "name": "Tortoise",
+      "description": "+#[shot.2] points at speed #[shot.1] or lower"
+    },
+    "opener": {
+      "name": "Opening Act",
+      "description": "+#[shot.1] points per hit on the first launch"
+    },
+    "hang": {
+      "name": "Hang Time",
+      "description": "+#[shot.1] points per second between contacts\nUp to +#[shot.2] per hit"
+    },
+    "helium": {
+      "name": "Helium",
+      "description": "Hit score x2.5 in the top third"
+    },
+    "recoil": {
+      "name": "Kickback",
+      "description": "First hit after a flipper x3"
+    },
+    "pockets": {
+      "name": "Empty Pockets",
+      "description": "Hit factor starts at x1\nAdd 0.6 per empty slot"
+    },
+    "bang": {
+      "name": "Big Bang",
+      "description": "Seventh hit of each ball x12"
+    },
+    "tips": {
+      "name": "Tips",
+      "description": "+$12 per combo, including five-hit streaks"
+    },
+    "discount": {
+      "name": "Sale!",
+      "description": "All shop items cost 20% less"
+    },
+    "rebate": {
+      "name": "Cash Rewards",
+      "description": "Refunds 15% of each subsequent purchase"
+    },
+    "dividends": {
+      "name": "Dividends",
+      "description": "Every $20 of interest adds +#[ledger.2]\nto base mult for the rest of the run"
+    },
+    "inflation": {
+      "name": "Inflation",
+      "description": "Each round increases this hit factor by #[ledger.1]\nand raises prices by 10% for the run"
+    },
+    "commission": {
+      "name": "Commission",
+      "description": "Banks 5% of each hit without score loss\n$1 per 25 banked, up to $#[ledger.3] per hit"
+    },
+    "bankrupt": {
+      "name": "Bankrupt",
+      "description": "Hit score x5 in debt, x2 at zero\nand x0.7 with a positive balance"
+    },
+    "credit": {
+      "name": "Line of Credit",
+      "description": "Shop down to -$300. In debt, hit score x0.8\nand pay 20% interest at round end\nRepay before selling"
+    },
+    "iron": {
+      "name": "Soldering Iron",
+      "description": "+#[growth.1] points per part installed\n-#[growth.sale] only when a part is sold"
+    },
+    "streaker": {
+      "name": "Redline",
+      "description": "+#[growth.1] mult per hit\nBall loss resets the bonus and costs\n10% of the round score"
+    },
+    "box": {
+      "name": "Black Box",
+      "description": "+5% of last round's best hit\nUp to +#[shot.1] per hit"
+    },
+    "net": {
+      "name": "Neural Net",
+      "description": "Copies the smallest positive card\npoint bonus on this hit"
+    },
+    "trojan": {
+      "name": "Trojan",
+      "description": "Steals mult growth from the left neighbor\nUses the card above in a single column"
+    },
+    "film": {
+      "name": "Film Roll",
+      "description": "Replays the last active table card\nplayed this round"
+    },
+    "watch": {
+      "name": "Stopwatch",
+      "description": "Every fourth hit adds 2 s to the\nactive card with least time left"
+    },
+    "dorm": {
+      "name": "Dormitory",
+      "description": "+#[shot.1] mult per rarity held\nby exactly one card"
+    },
+    "tee": {
+      "name": "Three-Way Plug",
+      "description": "Runs timed cards three times in a row\nat one third duration each"
+    },
+    "amp": {
+      "name": "Amplifier",
+      "description": "Boosts adjacent cards' additive point\nand mult bonuses by 50%"
+    },
+    "override": {
+      "name": "Bypass",
+      "description": "For #[device.duration] s ignore overheat, bonus, ticket,\ncommission and ball speed limits"
+    },
+    "salvage": {
+      "name": "Salvage",
+      "description": "On destruction, get a random part\nif there is room. Sales do not count"
+    },
+    "insurance": {
+      "name": "Insurance",
+      "description": "Hit score x2 per negative card held"
+    },
+    "metal": {
+      "name": "Heavy Metal",
+      "description": "Ball mass x1.5 in play\n+#[shot.1] points per hit"
+    },
+    "oil": {
+      "name": "Grease",
+      "description": "Balls glide without friction"
+    },
+    "rubber": {
+      "name": "Rubber Lining",
+      "description": "Double wall restitution\nBumper restitution reduced by 25%"
+    },
+    "draft": {
+      "name": "Crosswind",
+      "description": "A random sideways gust every 2-4 s"
+    },
+    "gyro": {
+      "name": "Gyroscope",
+      "description": "For #[device.duration] s, balls faster than 600\nexperience 70% less gravity"
+    },
+    "freeze": {
+      "name": "Freeze Frame",
+      "description": "Freeze the table for #[device.duration] s\nClick the table to aim the balls\nand resume play"
+    },
+    "rewind_time": {
+      "name": "Rewind",
+      "description": "Rewind live balls by up to 2 s\nScore and timers stay unchanged"
+    },
+    "blast": {
+      "name": "Shockwave",
+      "description": "Drag onto table or right-click and aim\nRepels balls within 220. Esc cancels"
+    },
+    "audit": {
+      "name": "Audit",
+      "description": "No interest income\nPay $200 to remove"
+    },
+    "rust": {
+      "name": "Rust",
+      "description": "Every fourth hit scores zero\nInstall 3 parts to sell\nCounters show parts and hits"
+    },
+    "warming": {
+      "name": "Global Warming",
+      "description": "Overheat two hits sooner\nOverheat 20 times to sell"
+    },
+    "print": {
+      "name": "Fine Print",
+      "description": "Double shop prices\nBuy 3 items to sell"
     }
   },
   "immediate": {
     "backpack": {
       "name": "Little Backpack",
-      "description": "Gives additional\ninventory slot"
+      "description": "Unlock one more inventory column\nUp to three columns per run"
     },
     "ball": {
       "name": "Ball",
@@ -179,6 +347,22 @@
     "extra_pack": {
       "name": "Trading card collector",
       "description": "Adds 1 more pack\nto the shop"
+    },
+    "cooling": {
+      "name": "Cooling",
+      "description": "Two more hits before overheating"
+    },
+    "fuse": {
+      "name": "Spare Fuse",
+      "description": "First overheat each round lasts 0.35 s"
+    },
+    "backup": {
+      "name": "Backup Power",
+      "description": "Once per round, recover the last ball\nwhen the queue runs dry"
+    },
+    "feeder": {
+      "name": "Auto Feed",
+      "description": "After a loss, launch the next ball\nautomatically in 0.8 s. Space cancels"
     }
   },
   "object": {
@@ -279,6 +463,18 @@
     "mega_object": {
       "name": "Mega Object Pack",
       "description": "Choose 2 of 4 objects"
+    },
+    "pool": {
+      "name": "Billiards",
+      "description": "Pick one of three ball conversions"
+    },
+    "secret": {
+      "name": "Mystery",
+      "description": "Three random cards revealed on opening"
+    },
+    "clearance": {
+      "name": "Clearance",
+      "description": "Three cards priced up to $100. Resale $0"
     }
   },
   "rarity": {
@@ -393,7 +589,22 @@
       "to remove a part."
     ],
     "pack_tip": "Click to claim. You can sell items or use shop cards to free a slot.",
-    "score_help": "Base multiplier\n+1 adds to this value\nx2 doubles the total hit score"
+    "score_help": "Base multiplier\n+1 adds to this value\nx2 doubles the total hit score",
+    "aim": "CLICK   BLAST     ESC   CANCEL",
+    "frozen": "CLICK TO AIM THE BALLS",
+    "auto": "Auto",
+    "debt": "Loan interest",
+    "blocked": "Cannot sell yet",
+    "credit": "Credit floor   -${}",
+    "now": "(now: {})",
+    "metrics": [
+      "Hit point bonus\nExcludes the part's base score",
+      "Base multiplier\nIncludes additive card bonuses",
+      "Final factor\nAll separate multipliers combined"
+    ],
+    "metric_hit": "Underlined values show the last hit",
+    "metric_live": "Based on the current table state",
+    "seconds": " s"
   },
   "guide": [
     [
@@ -501,16 +712,16 @@
         "round",
         "Reach the target",
         [
-          "Ball and table points add together.",
-          "+1 raises your base multiplier.",
-          "x2 doubles the entire hit.",
+          "Gold adds bonus points to the hit.",
+          "Teal shows the base multiplier plus additions.",
+          "Purple combines the other multipliers.",
           "Press Enter at the target to cash in spare balls."
         ],
         [
           32,
           4,
           272,
-          291
+          299
         ]
       ],
       [
@@ -539,9 +750,9 @@
         ],
         [
           37,
-          270,
+          305,
           265,
-          388
+          358
         ]
       ],
       [
@@ -558,6 +769,22 @@
           271,
           267,
           385
+        ]
+      ],
+      [
+        "boss",
+        "Malfunctions",
+        [
+          "Every third round brings a malfunction.",
+          "Check this panel before modifying the table.",
+          "Overheated parts let the ball through briefly.",
+          "A red cross disables a part for the rest of the round."
+        ],
+        [
+          730,
+          13,
+          490,
+          82
         ]
       ]
     ]

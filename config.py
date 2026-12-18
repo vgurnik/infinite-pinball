@@ -53,10 +53,10 @@ class Config:
         self.ui_butt_width_1 = 230
         self.ui_butt_width_2 = 100
         self.ui_continue_pos = (20, 150)
-        self.ui_field_config_pos = (20, 220)
-        self.ui_reroll_pos = (150, 220)
-        self.ui_inventory_pos = (45, 305)
-        self.ui_inventory_height = 300
+        self.ui_field_config_pos = (20, 213)
+        self.ui_reroll_pos = (150, 213)
+        self.ui_inventory_pos = (45, 332)
+        self.ui_inventory_height = 326
         self.ui_deletion_size = (200, 121)
         self.ui_basemult_pos = (140, 275)
 
@@ -105,7 +105,8 @@ class Config:
         self.interest_cap = 100
         self.reroll_next = 2
         self.inventory_size = 5
-        self.start_flags = {"base_mult": 1, "reroll_start_cost": 10, "charge_bonus": False,
+        self.start_flags = {"cooling": False, "fuse": False, "backup": False, "feeder": False,
+                            "base_mult": 1, "reroll_start_cost": 10, "charge_bonus": False,
                             "reroll_mode": 'm', "shop_upgrade": 0}
 
         self.shop_size = [2, 3, 1, 2]

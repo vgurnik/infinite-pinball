@@ -2,6 +2,7 @@
 from functools import lru_cache
 import pygame
 import math
+import re
 from config import asset_path, fontfile
 
 INK=(12,17,33)
@@ -16,6 +17,10 @@ RED=(220,104,128)
 RARITY={'common':MUTED,'uncommon':CYAN,'rare':GOLD,'epic':VIOLET,'negative':RED}
 SPECIAL_SHAPES={'ticket','wrench','platinum','backpack','reroll_market','reroll_sale',
                 'multiplier','launcher','extra_shelf','+ball','devil','adrenaline'}
+
+SPECIAL_SHAPES.update('orbit_' + k for k in (
+    'discount rebate credit commission print audit insurance iron box film tee amp rewind_time'
+).split())
 
 def font(size):
     return pygame.font.Font(fontfile,size)
@@ -33,9 +38,38 @@ def fitted(text,size,width,color=TEXT):
         size-=2
     return lettering(text,10,color)
 
+def price_color(props):
+    if props.get('gift'):
+        return CYAN
+    price = props['buy_price']
+    base = props.get('shelf_price', price)
+    if base == price:
+        return GOLD
+    return CYAN if price < base else RED
+
+
+def rich_line(line, size, color):
+    # Inline tints keep signs, units and changed figures on the same baseline.
+    if '<' not in line:
+        return lettering(line or ' ', size, color)
+    runs = re.split(r'<(up|down)>(.*?)</>', line)
+    images = [lettering(runs[0], size, color)] if runs[0] else []
+    for tint, value, rest in zip(runs[1::3], runs[2::3], runs[3::3]):
+        images.append(lettering(value, size, CYAN if tint == 'up' else RED))
+        if rest:
+            images.append(lettering(rest, size, color))
+    result = pygame.Surface((sum(im.get_width() for im in images),
+                             max(im.get_height() for im in images)), pygame.SRCALPHA)
+    x = 0
+    for image in images:
+        result.blit(image, (x, 0))
+        x += image.get_width()
+    return result
+
+
 @lru_cache(maxsize=128)
 def lines(text,size,color=TEXT):
-    images=[lettering(line or ' ',size,color) for line in text.splitlines()]
+    images=[rich_line(line,size,color) for line in text.splitlines()]
     height=size+2
     result=pygame.Surface((max((im.get_width() for im in images),default=1),max(1,height*len(images))),pygame.SRCALPHA)
     for i,image in enumerate(images):

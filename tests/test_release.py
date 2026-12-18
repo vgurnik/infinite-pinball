@@ -262,7 +262,7 @@ def test_stalled_ball_loses_support_without_a_kick(game,index):
     for _ in range(32):
         r.unstick(ball, .1)
     r.advance_effects(.01)
-    assert part.cooldown > 1 and part.shape.sensor
+    assert part.cooldown == (1 if index == -1 else 5) and part.shape.sensor
     assert ball.body.velocity.length == 0
     game.field.update(game.config.max_dt)
     assert ball.body.velocity.y > 0

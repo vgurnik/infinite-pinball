@@ -238,7 +238,7 @@ def test_challenge_lifecycle(game, boss):
     assert bool(obj.cooldown) == (boss == 'heat')
     r.draw(0)
     r.end_challenge()
-    assert all(not o.disabled and o.heat_limit == 6 for o in game.field.objects)
+    assert all(not o.disabled and o.heat_limit == (12 if o.shape.type == "flipper" else 6) for o in game.field.objects)
     assert game.field.space.gravity.y == pytest.approx(900)
 
 

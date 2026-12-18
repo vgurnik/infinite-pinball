@@ -444,7 +444,7 @@
     },
     "roulette": {
       "name": "Roulette",
-      "description": "Pays the displayed prize,\nthen draws another"
+      "description": "Pays the displayed result\nRed costs 75 points or up to $10"
     },
     "vault": {
       "name": "Piggy bumper",
@@ -476,7 +476,7 @@
     },
     "trap": {
       "name": "Trap",
-      "description": "55 points. Holds the ball for 0.7 s\nthen fires along the arrow"
+      "description": "55 points. Holds the ball for 0.7 s\nthen fires along the arrow\nRecharges for 2 s after firing"
     },
     "fuse": {
       "name": "Fuse",
@@ -492,7 +492,7 @@
     },
     "safe": {
       "name": "Safe",
-      "description": "Background lock. Hit the three\nsymbols in order for $70\nA wrong hit resets progress"
+      "description": "Background lock. Hit the three\nsymbols in order for $70\nA wrong hit resets progress\nNew code on ball loss and round start"
     },
     "crystal": {
       "name": "Glass ball",

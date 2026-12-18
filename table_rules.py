@@ -108,10 +108,6 @@ class TableRules:
         if record:
             state['track'] = .05
         for ball in self.active_balls:
-            if ball.flags.get('released'):
-                ball.flags['released'][2] -= dt
-                if ball.flags['released'][2] <= 0:
-                    ball.flags.pop('released')
             if ball.flags.get('capture'):
                 hardware.hold(ball, dt)
                 continue

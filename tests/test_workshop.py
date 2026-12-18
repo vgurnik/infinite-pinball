@@ -414,3 +414,70 @@ def test_shattered_ball_leaves_round_but_not_stock(game,monkeypatch):
     assert not r.ball_queue and b in game.field.balls
     r.prepare_ball(b)
     assert not b.flags.get('shattered')
+
+
+def test_flipper_heat_threshold_and_recovery(game):
+    r,_ = start(game)
+    pad = game.field.left_flipper
+    contact = SimpleNamespace(shapes=[r.active_balls[0].shape, pad.shape])
+    for _ in range(12):
+        r.collision(contact, None, None)
+        r.advance_effects(.01)
+    assert not pad.cooldown and pad.activations == pad.heat_limit == 12
+    r.collision(contact, None, None)
+    r.advance_effects(.001)
+    assert pad.shape.sensor and pad.cooldown == 1
+    r.advance_effects(.99)
+    assert pad.shape.sensor
+    r.advance_effects(.01)
+    assert not pad.shape.sensor and not pad.cooldown
+    r.boss = 'heat'
+    r.advance_effects(.01)
+    assert pad.heat_limit == 2*r.field.objects[0].heat_limit == 8
+
+
+def test_trap_lockout_starts_at_release_and_survives_reload(game):
+    trap = place(game,'trap')
+    r,b = start(game)
+    hit(r,trap)
+    simulate(r,127)
+    assert 'capture' not in b.flags and trap.flags['rearm'] > 1.98
+    save_system.save()
+    assert save_system.load()
+    r = game.round_instance
+    trap = r.field.objects[-1]
+    r.advance_effects(1.6)
+    assert hit(r,trap) == 0
+    assert 'capture' not in r.active_balls[0].flags
+    r.advance_effects(.11)
+    assert hit(r,trap) == 55
+
+
+def test_safe_progress_survives_resume_only(game):
+    safe = place(game,'safe')
+    r,b = start(game)
+    safe.flags['progress'] = 2
+    save_system.save()
+    assert save_system.load()
+    r = game.round_instance
+    safe = r.field.objects[-1]
+    r.start_challenge(resuming=True)
+    assert safe.flags['progress'] == 2
+    r.ball_lost(r.active_balls[0])
+    assert safe.flags['progress'] == 0
+    safe.flags['progress'] = 1
+    r.start_challenge()
+    assert safe.flags['progress'] == 0
+
+
+def test_roulette_can_lose_points_or_money_without_new_debt(game):
+    wheel = place(game,'roulette')
+    r,_ = start(game)
+    wheel.flags['prize'] = hardware.PRIZES.index(('score',-75))
+    assert hit(r,wheel) == -75
+    assert wheel.aura[0] == hardware.design.RED
+    for cash,remaining in [(19,9),(3,0),(-5,-5)]:
+        game.money = cash
+        wheel.flags['prize'] = hardware.PRIZES.index(('money',-10))
+        hit(r,wheel)
+        assert game.money == remaining

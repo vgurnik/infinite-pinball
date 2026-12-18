@@ -14,7 +14,8 @@ from game_effects import HitEffect, aura
 from utils.text import format_number
 
 DIE = (0, .1, .325, .55, .775, 1, 1.2, 1.4, 1.6, 1.8, 2, 2.2, 2.4, 2.6, 2.8, 3, 3.25, 3.5, 3.75, 4, 10)
-PRIZES = (('score', 45), ('score', 150), ('score', 350), ('money', 10), ('money', 30))
+PRIZES = (('score', 45), ('score', 150), ('score', 350), ('money', 10), ('money', 30),
+          ('score', -75), ('money', -10))
 
 
 def cue(obj, sound, color=design.CYAN):
@@ -31,7 +32,14 @@ def nearby(obj, other, radius):
 
 
 def ready(obj):
-    return not (obj.disabled or obj.flags.get('spent') or obj.cooldown > .3)
+    if obj.disabled or obj.flags.get('spent') or obj.cooldown > .3 or obj.flags.get('rearm'):
+        return False
+    if kind(obj) == 'trap':
+        for ball in game_context.game.round_instance.active_balls:
+            capture = ball.flags.get('capture')
+            if capture and tuple(capture[1:3]) == tuple(obj.body.position):
+                return False
+    return True
 
 
 def reach(obj):
@@ -128,7 +136,10 @@ def contact(key, ball, target):
         case 'roulette':
             prize = f.get('prize', 0)
             channel, amount = PRIZES[prize]
-            data[channel] += amount
+            if channel == 'money' and amount < 0:
+                data[channel] -= min(-amount, max(0, g.money))
+            else:
+                data[channel] += amount
             f['prize'] = (prize + random.randrange(1, len(PRIZES))) % len(PRIZES)
         case 'vault':
             value = min(400, max(0, int(g.money*.2)))
@@ -173,7 +184,10 @@ def contact(key, ball, target):
             if data['remote']:
                 target.body.angular_velocity += 12
     data['score'] += value
-    cue(target, key, design.RED if value < 0 else design.GOLD if value >= 200 else design.CYAN)
+    if key == 'roulette' and amount < 0:
+        cue(target, 'miss', design.RED)
+    else:
+        cue(target, key, design.RED if value < 0 else design.GOLD if value >= 200 else design.CYAN)
     return True
 
 
@@ -231,6 +245,8 @@ def lose(r, ball):
     for obj in r.field.objects:
         if kind(obj) == 'auction':
             obj.flags['step'] = 0
+        elif kind(obj) == 'safe':
+            set_code(obj, r.field, reset=True)
     if kind(ball) == 'piggy':
         payout = ball.flags.pop('coins', 0)
         game_context.game.money += payout
@@ -289,7 +305,11 @@ def hold(ball, dt):
     ball.flags['capture'][0] -= dt
     if timer <= dt:
         ball.flags.pop('capture')
-        ball.flags['released'] = [x, y, .28]
+        # Round.advance_effects ticks every device later in this same physics step.
+        for obj in game_context.game.field.objects:
+            if kind(obj) == 'trap' and obj.body.position == (x, y):
+                obj.flags['rearm'] = 2 + dt
+                break
         ball.shape.sensor = False
         ball.anchor = None
         ball.body.velocity = pymunk.Vec2d(830,0).rotated(angle)
@@ -417,8 +437,9 @@ def panel(obj, screen):
         size = 22
     elif key == 'roulette':
         channel, amount = PRIZES[f.get('prize',0)]
-        text = ('$' if channel == 'money' else '') + str(amount)
-        color = design.GOLD if channel == 'money' else design.TEXT
+        text = ('-' if amount < 0 else '') + ('$' if channel == 'money' else '') + str(abs(amount))
+        color = design.RED if amount < 0 else design.GOLD if channel == 'money' else design.TEXT
+        size = 14 if len(text) > 3 else 16
     elif key == 'capacitor':
         level = int(f.get('charge',0))
         pygame.draw.rect(screen,design.INK,(x-15,y+9,30,4))

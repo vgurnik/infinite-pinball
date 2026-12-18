@@ -51,7 +51,7 @@ def effect(kind, arbiters=None, card=None):
         game.sound.play('reverse')
     elif kind == 'bypass':
         for obj in r.field.objects:
-            if obj.cooldown > 1 and not obj.disabled:
+            if obj.overheated and not obj.disabled:
                 obj.cooldown = obj.cooldown_timer = obj.activations = 0
                 obj.shape.sensor = obj.config.get('background', False) or obj.config['class'] == 'trap'
                 aura(obj)

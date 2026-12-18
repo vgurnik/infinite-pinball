@@ -69,9 +69,9 @@ class PinballRound(TableRules):
         if self.boss == 'gravity' and not resuming:
             self.field.space.gravity *= 1.35
         for obj in self.field.objects:
-            obj.heat_limit = self.threshold()
+            obj.heat_limit = self.threshold() * obj.heat_tolerance
             if hardware.kind(obj) == 'safe':
-                hardware.set_code(obj, self.field)
+                hardware.set_code(obj, self.field, reset=not resuming)
 
     def on_launch(self):
         self.state['launches'] += 1
@@ -93,10 +93,10 @@ class PinballRound(TableRules):
         if self.boss == 'gravity':
             self.field.space.gravity /= 1.35
         for obj in self.field.objects:
-            obj.heat_limit = 6
+            obj.heat_limit = 6 * obj.heat_tolerance
             if obj.disabled:
                 obj.disabled = False
-                obj.shape.sensor = obj.cooldown_timer > .3 or hardware.kind(obj) in ("safe", "trap")
+                obj.shape.sensor = obj.cooling or hardware.kind(obj) in ("safe", "trap")
 
     def request_reactivation(self, count=1):
         if self.can_repeat:
@@ -105,11 +105,10 @@ class PinballRound(TableRules):
     def collision(self, arbiter, _space, _data):
         ball, target = sorted(arbiter.shapes, key=lambda shape: shape.collision_type)
         ball, target = ball.parent, target.parent
-        released = ball.flags.get('released')
-        if released and hardware.kind(target) == 'trap' and tuple(released[:2]) == tuple(target.body.position):
+        if hardware.kind(target) == 'trap' and not hardware.ready(target):
             return False
         if (target.disabled or target.config.get('background') or ball.flags.get('capture')
-                or ball.flags.get('shattered') or target.cooldown_timer > .3):
+                or ball.flags.get('shattered') or target.cooling):
             return False
         if target.flags.get('spent'):
             return hardware.kind(target) == 'fuse'
@@ -258,12 +257,12 @@ class PinballRound(TableRules):
         bypass = self.active('bypass')
         # Update board objects
         for obj in self.field.objects[:]:
-            obj.heat_limit = threshold
+            obj.heat_limit = threshold * obj.heat_tolerance
             if bypass:
                 obj.activations = 0
-            was_hot = obj.cooldown > 1
+            was_hot = obj.overheated
             obj.update(dt)
-            if not was_hot and obj.cooldown > 1:
+            if not was_hot and obj.overheated:
                 if hardware.prevent_heat(self, obj):
                     continue
                 if game.flags['fuse'] and not self.state['fuse']:

@@ -9,6 +9,9 @@ from game_effects import draw_aura
 
 
 class GameObject:
+    heat_tolerance = 1
+    recovery_time = 5
+
     def __init__(self, config, pos, sprite=None, space=None):
         self.space = space
         self.config = config
@@ -31,13 +34,21 @@ class GameObject:
         self.cooldown = 0
         self.cooldown_timer = 0
         self.disabled = False
-        self.heat_limit = 6
+        self.heat_limit = 6 * self.heat_tolerance
         self.activations = 0
         self.activations_dt_accum = 0
 
     @property
     def tags(self):
         return mechanics.tags(self)
+
+    @property
+    def overheated(self):
+        return self.cooldown >= 1
+
+    @property
+    def cooling(self):
+        return self.cooldown_timer > (0 if self.shape.type == 'flipper' else .3)
 
     def move(self, pos):
         self.body.position = pos
@@ -48,14 +59,13 @@ class GameObject:
         self.activations_dt_accum = self.activations_dt_accum % 1
         if self.cooldown_timer > 0:
             self.cooldown_timer = max(0, self.cooldown_timer - dt)
-        if self.cooldown_timer == 0:
-            self.cooldown = 0
+        if self.cooldown_timer < 1e-9:
+            self.cooldown_timer = self.cooldown = 0
         if self.flags.pop('release', False) or self.activations > self.heat_limit:
-            self.activations = self.heat_limit
-            self.cooldown = 5
-            self.cooldown_timer = 5
+            self.activations = 0 if self.shape.type == 'flipper' else self.heat_limit
+            self.cooldown = self.cooldown_timer = self.recovery_time
         if hasattr(self, "shape") and self.shape.type != 'ball':
-            self.shape.sensor = (self.disabled or self.cooldown_timer > .3 or
+            self.shape.sensor = (self.disabled or self.cooling or
                                  hardware.kind(self) in ('trap', 'safe'))
         if "sprite" in self.flags:
             self.sprite.set_frame(self.flags["sprite"])
@@ -210,6 +220,8 @@ class Pin(GameObject):
 
 
 class Flipper(GameObject):
+    heat_tolerance = 2
+    recovery_time = 1
 
     def __init__(self, space, flipper_def, is_left, config, sprite=None, additional=False):
         super().__init__(flipper_def, (0, 0), sprite, space)
@@ -337,12 +349,19 @@ class Device(GameObject):
         if self.pivot is not None:
             space.add(self.pivot)
 
+    def update(self, dt):
+        super().update(dt)
+        if 'rearm' in self.flags:
+            self.flags['rearm'] -= dt
+            if self.flags['rearm'] < 1e-9:
+                del self.flags['rearm']
+
     def draw(self, screen, allowed=True):
         x,y = self.body.position
         d = self.radius
         angle = -math.degrees(self.body.angle) % 360
         pos = (x,y) if angle else (x-d,y-d)
-        alpha = 95 if self.cooldown_timer > .3 or self.flags.get('spent') else 255
+        alpha = 95 if self.cooling or self.flags.get('spent') or self.flags.get('rearm') else 255
         self.sprite.draw(screen, pos, (2*d,2*d), angle, alpha if allowed else 90)
         if not allowed:
             pygame.draw.circle(screen, design.RED, (x,y), d, 2)

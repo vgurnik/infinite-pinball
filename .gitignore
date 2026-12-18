@@ -4,3 +4,12 @@
 /.idea/
 /build/
 /dist/
+.design-preview/
+.venv
+__pycache__/
+.pytest_tmp/
+.manual-test-data*/
+/tools/
+/assets/sound/
+/assets/design/
+/docs/

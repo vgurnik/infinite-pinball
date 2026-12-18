@@ -1,62 +1,60 @@
 # Infinite Pinball
-Maybe this shall be a game someday
 
-build:
-```bash
-pip install pygame pymunk pyinstaller
-pyinstaller main.spec
+Рогалик-декбилдер про пинбол. Набирайте очки, покупайте карты, меняйте шары и перестраивайте стол между раундами. После победы в 15-м раунде можно забрать билет с итогами или продолжить в бесконечном режиме. Забег заканчивается, если шары закончились раньше, чем вы набрали цель.
+
+![Игровой стол](docs/design/table-ru.png)
+
+## Запуск
+
+В Windows распакуйте архив и запустите `infinite-pinball.exe`. [Управление на двух языках](docs/PLAY.txt) также есть в меню «Как играть».
+
+Для разработки используйте Python 3.11. Зафиксированная версия Pymunk поддерживает используемый в игре API столкновений.
+
+```powershell
+python -m venv .venv
+.venv/Scripts/python -m pip install -r requirements-dev.txt
+.venv/Scripts/python main.py
 ```
 
-### TODO:
-#### 1 ✔
-- [x] Add build mode
-  - [x] Separate field and UI
-- [x] Actually add card effects
-  - [x] Add event system
-- [x] Add pack opening
-- [x] Add descriptions (context)
-- [x] Add preferences
-#### 2
-- [x] Finish texturing the field
-  - [x] Resolution rescale
-- [ ] Texturize GUI
-  - [x] Separate buttons finally
-- [x] Texturize cards
-  - [x] Card texturing backend
-- [x] Add active effects visualization
-- [x] Add negative+rare packs
-  - [x] Add negative effects
-#### 3
-- [x] Add saves
-  - [x] Make saves actually viable
-- [x] Add more balls
-  - [x] Add multiball possibility
-  - [x] Add multiball ability
-- [x] Add more card-object-effect options
-  - [x] Implement rarity
-  - [x] Implement multiple effects per card
-  - [x] Rewrite effects as callbacks
-  - [x] Implement functionals to check if card is allowed to show up
-  - [x] Allow cards to affect effects (params, flags)
-#### 4
-- [ ] Balance scoring
-  - [x] Implement effect cooldown
-  - [ ] Add building restrictions
-- [ ] Balance economy
-  - [x] Implement shop rerolls
-- [ ] Finish starting field
-#### 5
-- [ ] Implement special effects (combos)
-- [ ] Add starting field options
-- [ ] Add unlockables (fields, cards, difficulties)
-- [ ] ***Add even more card-object-effect options***
-#### ?
-- [x] Add sounds
-- [x] Pack the app conveniently
-- [x] Add localization
-- [ ] Add tutorial
-- [ ] Add SCALED resolution maybe, works strangely
-#### Known bugs and TODOs
-- Should probably be able to sell/use cards while opening packs
-- Need to save current shop / current field
-- Probably add seeds for shops
+В Linux и macOS путь к интерпретатору в окружении будет `.venv/bin/python`. Для запуска из исходников без средств сборки достаточно `requirements.txt`.
+
+## Проверки и сборка
+
+В активированном виртуальном окружении выполните
+
+```sh
+python -m pytest -q -W error
+python main.py --smoke-test
+python -m PyInstaller main.spec --distpath dist/rc --workpath build/rc --noconfirm
+python tools/package_notes.py dist/rc
+```
+
+Проверить саму сборку Windows можно командой `dist/rc/infinite-pinball.exe --smoke-test`. Самопроверка загружает графику, музыку и динамические модули, разыгрывает столкновение и проверяет сохранение и загрузку во временной папке. Тесты используют SDL dummy и отдельные файлы прогресса. В GitHub Actions добавлен ручной процесс [Desktop builds](.github/workflows/desktop.yml) для трёх настольных ОС. Каждый исполняемый файл собирается на своей платформе.
+
+## Данные игрока
+
+Игра хранит настройки в `pref.pbl`, забег в `save.pbl`. В Windows папка игры находится в `%APPDATA%\Infinite Pinball`, в Linux в `$XDG_DATA_HOME/Infinite Pinball` или `~/.local/share/Infinite Pinball`, в macOS в `~/Library/Application Support/Infinite Pinball`.
+
+Версия 4 записывает JSON через временный файл. Сохранение происходит при смене этапа, покупках, изменении стола, выходе и примерно раз в десять секунд игрового времени. Читаются прежние файлы простых данных. Поле и ассортимент, которых в старом файле нет, восстановить невозможно. Прогресс после новой записи несовместим со старым клиентом. Перед проверкой старого забега на другой версии сделайте копию папки.
+
+При первом запуске игра предложит подсказки. Их можно открыть заново из настроек.
+
+В раунде сохраняются испытание, отключённые детали, размеры инвентаря, прогресс комбинаций и повторов, счёт, физическое состояние шаров и объектов, очередь, активные карты и их таймеры. Клавиши при продолжении отпущены. Состояние генератора случайных чисел и внутренние кэши контактов Pymunk не сохраняются. Продолжение может дать другую траекторию. Открытый пак при загрузке повторяет анимацию с оставшимися наградами.
+
+## Баланс и контент
+
+Параметры находятся в [config.py](config.py). Стартовый стол содержит пять исходных бамперов, два дополнительных у верхней дуги, штырь и пару флипперов. За первые 15 раундов цель вырастает с 400 до 1 000 000, награда за прохождение меняется от $100 до $500. Дополнительно оплачиваются запасные шары, двукратные превышения цели и проценты. В 16-м раунде нужно набрать 2 500 000, затем 7 500 000 и 26 250 000. Коэффициент роста увеличивается на 0,5 каждый раунд.
+
+Каждый третий раунд, включая бесконечный режим, получает случайное испытание. Условия видны в магазине и на столе. Высокая нагрузка снижает порог перегрева с семи до пяти накопленных ударов. Техобслуживание выводит из игры ещё одну деталь при каждом успешном запуске до конца раунда. Флипперы остаются доступны. Утяжеление увеличивает гравитацию на 35%.
+
+Очки удара складываются из очков объекта и бонусов шара и других эффектов. Затем применяется базовый множитель со всеми прибавками и каждый отдельный множитель очков. Например, (50 + 800) × (2 + 0,5) × 2 × 3 даёт 12 750 очков. Деньги считаются отдельно.
+
+Серия попаданий длится 2,5 секунды после последнего результативного удара. Каждые пять ударов вызывают событие `combo`. Само событие не меняет счёт.
+
+- [Добавление карт, объектов и эффектов](docs/CONTENT.md)
+- [Атласы, звук и снимки интерфейса](docs/design/README.md)
+- [Отчёт рендера в SDL dummy](docs/design/performance.json)
+
+## Статус
+
+Кандидат в релиз для Windows x64. Автоматические проверки не покрывают все возможные сочетания карт и длительные забеги. Перед публичным выпуском остаются ручная оценка сложности и микса на разных устройствах, проверка сборок других ОС и подготовка подписанных пакетов для выбранных площадок.

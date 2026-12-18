@@ -5,13 +5,16 @@ from utils.text import format_text, loc
 from config import fontfile
 from inventory import InventoryItem
 import game_context
+import design
 
 
 class Button:
     def __init__(self, text, pos, size, color, font_size=36, offset=(0, 0)):
         font = pygame.font.Font(fontfile, font_size)
         self.color = color
-        self.text = font.render(text, True, (0, 0, 0))
+        self.caption = text
+        self.font_size = font_size
+        self.text = font.render(text, False, design.TEXT)
         self.button = self.text.get_rect()
         if size != "auto":
             self.button.size = size
@@ -35,18 +38,14 @@ class Button:
 
     def draw(self, surface, disabled=False):
         self.update()
-        if disabled:
-            avg = sum(self.color) / 3
-            color = [round((avg + c) / 2) for c in self.color]
-        else:
-            color = self.color
-        pygame.draw.rect(surface, (0, 0, 0, 100), self.button.inflate(20 + (self.is_hovered() and not disabled) * 3,
-                                                                      10 + (self.is_hovered() and not disabled) * 3
-                                                                      ).move(0, 5), border_radius=5)
-        pygame.draw.rect(surface, color, self.button.inflate(20 + (self.is_hovered() and not disabled) * 3,
-                                                             10 + (self.is_hovered() and not disabled) * 3
-                                                             ).move(0, 5 * (self.pressed or disabled)), border_radius=5)
-        surface.blit(self.text, self.button.move(0, 5 * (self.pressed or disabled)))
+        accent = design.GOLD if self.color[0] > 200 and self.color[1] > 200 else (
+            design.VIOLET if self.color[0] > 200 else design.CYAN)
+        rect = self.button.inflate(20, 10)
+        surface.blit(design.button_texture(rect.size, accent, self.is_hovered() and not disabled,
+                                          self.pressed, disabled), rect)
+        caption = design.fitted(self.caption, 28, rect.width - 18,
+                                design.MUTED if disabled else design.TEXT)
+        surface.blit(caption, caption.get_rect(center=rect.move(0, 2 if self.pressed else 0).center))
 
 
 class Ui:
@@ -80,44 +79,88 @@ class Ui:
                 self.field_button = Button(loc("ui.button.back"), self.config.ui_field_config_pos,
                                            (self.config.ui_butt_width_2, 40), (255, 0, 100), offset=self.position)
 
-    def draw(self, surface):
+    def draw(self, surface, *, tooltips=True):
         game = game_context.game
-        font = pygame.font.Font(fontfile, 24)
-        ui_surface = pygame.Surface((self.config.ui_width, self.config.screen_height))
-        ui_surface.fill((20, 10, 60))
-        req = int(game.score_needed) if (game.score_needed == int(game.score_needed)) else game.score_needed
+        if not hasattr(self, '_surface'):
+            self._surface = pygame.Surface((self.config.ui_width, self.config.screen_height))
+        ui_surface = self._surface
+        ui_surface.fill(design.INK)
+        design.panel(ui_surface, (0, 0, self.config.ui_width, self.config.screen_height - 8))
+        design.panel(ui_surface, (8, 5, self.config.ui_width - 16, 130))
+        design.label(ui_surface, loc('design.hand'), (140, 686), 16, design.MUTED, True)
+        req = int(game.score_needed) if game.score_needed == int(game.score_needed) else game.score_needed
         if self.mode in ['round', 'round_finishable', 'results']:
+            r = game.round_instance
             if self.mode == 'round_finishable':
                 self.play_button.draw(ui_surface)
-            score = game.round_instance.score
-            min_score_text = font.render(format_text("ui.text.req_score", req), True, (255, 255, 255))
-            score_text = font.render(format_text("ui.text.score", score), True, (255, 255, 255))
-            ui_surface.blit(score_text, self.config.ui_score_pos)
-            ui_surface.blit(min_score_text, self.config.ui_min_score_pos)
-
+                design.label(ui_surface, loc('design.ready'), (140,224), 17, design.GOLD, True)
+            elif self.mode == 'round':
+                design.panel(ui_surface, (10,151,260,106), design.EDGE)
+                design.label(ui_surface, loc('design.left'), (20,164), 20, design.MUTED)
+                for i, ball in enumerate(r.ball_queue[-6:]):
+                    ball.sprite.draw(ui_surface, (230-i*21,164), (20,20))
+                if not r.ball_launched:
+                    design.label(ui_surface, loc('design.launch'), (20,196), 20, design.CYAN)
+                    count = round(20*r.launch_charge/self.config.launch_max_impulse)
+                    for i in range(20):
+                        color = (design.CYAN if i < 16 else design.GOLD) if i < count else design.EDGE
+                        pygame.draw.rect(ui_surface, color, (21+12*i,226,9,14))
+                elif r.streak >= 2:
+                    design.label(ui_surface, f'{r.streak}  COMBO', (140,211), 28, design.GOLD, True)
+                    pygame.draw.rect(ui_surface, design.GOLD, (22,236,round(236*r.streak_time/2.5),4))
+                else:
+                    design.label(ui_surface, 'A   /   S   /   D', (140,222), 26, design.CYAN, True)
+            ratio = min(1, max(0, game.round_instance.score / max(1, game.score_needed)))
+            pygame.draw.rect(ui_surface, design.EDGE, (14, 134, 252, 4))
+            if ratio: pygame.draw.rect(ui_surface, design.CYAN, (14, 134, round(252 * ratio), 4))
+            design.label(ui_surface, format_text('ui.text.score', game.round_instance.score), self.config.ui_score_pos, 22)
+            design.label(ui_surface, format_text('ui.text.req_score', req), self.config.ui_min_score_pos, 22)
         elif self.mode in ['shop', 'field_modification']:
             self.play_button.draw(ui_surface)
             self.field_button.draw(ui_surface)
             if self.mode == 'shop':
+                self.reroll_button.caption = format_text('{} ${}', 'ui.button.reroll', game.reroll_cost)
                 self.reroll_button.draw(ui_surface, game.money < game.reroll_cost)
-            score_text = font.render(format_text("ui.text.next_score", req), True, (255, 255, 255))
-            ui_surface.blit(score_text, self.config.ui_min_score_pos)
-
-        round_text = font.render(format_text("ui.text.round", game.round + 1),
-                                 True, (255, 100, 200))
-        ui_surface.blit(round_text, self.config.ui_round_pos)
-        money_text = font.render(format_text("$ {}", game.money), True, (255, 255, 0))
-        ui_surface.blit(money_text, self.config.ui_money_pos)
-        basemult_text = font.render(loc("ui.text.basemult"), True, (255, 20, 50))
-        ui_surface.blit(basemult_text, self.config.ui_basemult_pos)
-        basemult_text = font.render(format_text("x{}", game.flags["base_mult"]), True, (255, 20, 50))
-        ui_surface.blit(basemult_text, (self.config.ui_basemult_pos[0], self.config.ui_basemult_pos[1] + 30))
+            design.label(ui_surface, format_text('ui.text.next_score', req), self.config.ui_min_score_pos, 22)
+        progress = format_text('ui.text.round', game.round+1)
+        if game.round < len(self.config.min_score):
+            progress += f' / {len(self.config.min_score)}'
+        else:
+            progress += '   +'
+        design.label(ui_surface, progress, self.config.ui_round_pos, 22, design.VIOLET)
+        design.label(ui_surface, format_text('$ {}', game.money), self.config.ui_money_pos, 22, design.GOLD)
+        multi = design.fitted(format_text('x{}', game.flags['base_mult']), 22, 88, design.CYAN)
+        ui_surface.blit(multi, multi.get_rect(midright=(260, 286)))
+        design.label(ui_surface, loc('design.inventory'), (82, 280), 16, design.MUTED)
         surface.blit(ui_surface, self.position)
-        self.context.draw(surface)
+        if self.mode in ['round', 'round_finishable', 'field_modification']:
+            building = self.mode == 'field_modification'
+            design.label(surface, loc('design.build' if building else 'design.controls'), (670,702), 16, design.TEXT, True)
+            if not building:
+                design.panel(surface, (1050, 10, 200, 35))
+                design.label(surface, loc('design.effects'), (1150,28), 16, design.VIOLET, True)
+            else:
+                design.panel(surface,(1050,90,200,215), design.VIOLET)
+                for j, line in enumerate(loc('design.build_help')):
+                    design.label(surface, line, (1150,129+26*j), 18, design.TEXT, True)
+        if game.boss and self.mode != 'results':
+            shop = self.mode == 'shop'
+            rect = pygame.Rect(730, 13, 490, 82) if shop else pygame.Rect(1068, 460, 202, 112)
+            design.panel(surface, rect, design.RED)
+            title, *details = loc('boss.' + game.boss)
+            lines = [title, ' '.join(details)] if shop else [title, *details]
+            for i, line in enumerate(lines):
+                txt = design.fitted(line, 21 if i == 0 else 18, rect.width-14, design.RED if i == 0 else design.TEXT)
+                surface.blit(txt, txt.get_rect(center=(rect.centerx, rect.y+24+28*i)))
+        if tooltips:
+            self.context.draw(surface)
 
     def update(self, _dt):
         mpos = mouse_scale(pygame.mouse.get_pos())
-        if self.mode in ['shop', 'field_modification'] and self.play_button.is_hovered():
+        if pygame.Rect(self.position[0] + 185, 272, 86, 28).collidepoint(mpos):
+            self.context.update(mpos, 'text', loc('design.score_help'))
+            self.context.set_visibility(True)
+        elif self.mode in ['shop', 'field_modification'] and self.play_button.is_hovered():
             self.context.update(mpos, 'text', loc("ui.message.play_description"))
             self.context.set_visibility(True)
         elif self.mode == 'shop' and self.field_button.is_hovered():
@@ -138,7 +181,7 @@ class Ui:
 
     def handle_event(self, event):
         game = game_context.game
-        if event.type == pygame.MOUSEBUTTONUP:
+        if event.type == pygame.MOUSEBUTTONUP and event.button == 1:
             if self.mode in ['shop', 'field_modification'] and self.play_button.is_pressed():
                 return "continue"
             if self.mode in ['shop', 'field_modification'] and self.field_button.is_pressed():
@@ -147,7 +190,7 @@ class Ui:
                 return "reroll"
             if self.mode == 'round_finishable' and self.play_button.is_pressed():
                 return "round_over"
-        elif event.type == pygame.MOUSEBUTTONDOWN:
+        elif event.type == pygame.MOUSEBUTTONDOWN and event.button == 1:
             if self.mode in ['shop', 'field_modification'] and self.play_button.is_hovered():
                 self.play_button.pressed = True
             if self.mode in ['shop', 'field_modification'] and self.field_button.is_hovered():
@@ -157,7 +200,7 @@ class Ui:
             if self.mode == 'round_finishable' and self.play_button.is_hovered():
                 self.play_button.pressed = True
         elif event.type == pygame.KEYDOWN:
-            if event.key == pygame.K_LCTRL and self.mode == 'round_finishable':
+            if event.key in (pygame.K_LCTRL, pygame.K_RCTRL, pygame.K_RETURN) and self.mode == 'round_finishable':
                 return "round_over"
             if game.debug_mode:
                 match event.key:
@@ -173,21 +216,4 @@ class Ui:
                     case pygame.K_o:
                         game.round_instance.score = game.score_needed
                         print('round won')
-                    case pygame.K_p:
-                        name = input('spawn card:')
-                        item = None
-                        for i in game.config.shop_items["card"]:
-                            if i.get("name") == name:
-                                item = i
-                                break
-                        if item is None:
-                            for i in game.config.shop_items["buildable"]:
-                                if i.get("name") == name:
-                                    item = i
-                                    break
-                        if item is not None and game.inventory.add_item(
-                                InventoryItem(properties=item, sprite=game.textures.get(item.get("sprite")))):
-                            print('spawned', loc(name))
-                        else:
-                            print('can not spawn', loc(name))
         return None

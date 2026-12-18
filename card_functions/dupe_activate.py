@@ -6,6 +6,8 @@ import game_context
 def effect(arbiters=None, card=None):
     game = game_context.game
     for item in game.inventory.items:
+        if not item.usable("round"):
+            continue
         allow = False
         lasting = False
         for e in item.effects:

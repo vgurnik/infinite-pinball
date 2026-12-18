@@ -20,19 +20,19 @@
     },
     "bonus_mult": {
       "name": "Bonus mult",
-      "description": "Temporarily adds +#[change_score_multiplier.0] to the base multiplier"
+      "description": "+#[change_score_multiplier.0] to base multiplier\nwhile held"
     },
     "peak": {
       "name": "Peak",
-      "description": "Gives х&[mult] mult\nLoses 0.25 from this value\nwith every lost ball"
+      "description": "Hit score x&[mult]\nLoses 0.25 per lost ball"
     },
     "devil": {
       "name": "Contract",
-      "description": "Gives х&[mult] mult\nAdds 1 to this value with each bump\nResets to х1 and sets money to $0\non ball loss"
+      "description": "Hit score x&[mult]\nGains 1 after each scoring hit\nBall loss resets it to x1 and money to $0"
     },
     "boost": {
       "name": "Lightning",
-      "description": "Gives х&[mult]\non first bump of a ball"
+      "description": "First scoring hit x&[mult]"
     },
     "cashback": {
       "name": "Cashback",
@@ -44,19 +44,19 @@
     },
     "venture": {
       "name": "Venture",
-      "description": "#[venture.0]% chance to convert ball to Golden ball\nOtherwise, destroys the ball"
+      "description": "#[venture.0]% chance to convert ball to Golden ball\nOtherwise, destroys the ball\nYou cannot risk your last ball."
     },
     "adrenaline": {
       "name": "Adrenaline",
-      "description": "Temporarily adds 0.01 to the base multiplier\nfor each hit (currently +&[addition])\nResets on ball lost and recharge"
+      "description": "+0.01 to the base multiplier\nper scoring hit (currently +&[addition])\nResets when a ball is lost or loaded"
     },
     "bonus": {
       "name": "Bonus",
-      "description": "Increase points scored\nx#[multiply_score.0] for #[multiply_score.duration] s"
+      "description": "Hit score x#[multiply_score.0] for #[multiply_score.duration] s"
     },
     "collector": {
       "name": "Collector",
-      "description": "Increase points scored x#[collector.0]\nif all your balls are different"
+      "description": "Hit score x#[collector.0] if all balls are different"
     },
     "forget": {
       "name": "Forget",
@@ -68,7 +68,7 @@
     },
     "doubler": {
       "name": "Doubler",
-      "description": "Gives x#[multiply_score.0] multiplier"
+      "description": "Hit score x#[multiply_score.0]"
     },
     "cardholder": {
       "name": "Cardholder",
@@ -88,7 +88,7 @@
     },
     "sellball": {
       "name": "Sell ball",
-      "description": "Sell your current ball\nfor $#[sell_ball.0]. Be careful, do not\nsell your last ball!"
+      "description": "Sell the current ball for $#[sell_ball.0].\nYou always keep your last ball."
     },
     "giveaway": {
       "name": "Giveaway",
@@ -96,7 +96,7 @@
     },
     "quintupler": {
       "name": "Quintupler",
-      "description": "Earn #[multiply_score.0]x score until\nthe end of a round"
+      "description": "Hit score x#[multiply_score.0] for the rest of the round"
     },
     "ticket": {
       "name": "Lucky Ticket",
@@ -132,11 +132,15 @@
     },
     "brittle": {
       "name": "Brittle field",
-      "description": "Cooldowned objects break\ninstead of going on cooldown\nTo sell, you need to break at least\none object by this card\n\nDoes not take space\nin your inventory"
+      "description": "Overheated parts break.\nBreak at least one to sell this card.\nParts broken: &[broken]\n\nDoes not take space\nin your inventory"
     },
     "pro_mode": {
       "name": "Pro mode",
       "description": "Score requirement is doubled for each round\nTo sell, you need to score 2x current score requirement\n\nDoes not take space in your inventory"
+    },
+    "accumulator": {
+      "name": "Accumulator",
+      "description": "Hit score x#[multiply_score.0] for #[multiply_score.duration] s\n+#[change_effect_duration.1] s per scoring hit"
     }
   },
   "immediate": {
@@ -150,7 +154,7 @@
     },
     "multiplier": {
       "name": "Multiplier chip",
-      "description": "Adds 0.5 to the base multiplier"
+      "description": "+#[change_score_multiplier.0] to base multiplier\nfor the rest of this run"
     },
     "launcher": {
       "name": "Launcher",
@@ -208,15 +212,15 @@
     },
     "8ball": {
       "name": "8 ball",
-      "description": "8 ball has a 1/8 chance to score 800 points\non each hit, but it sets your score and money to 0\nif it is lost before 8 hits"
+      "description": "1 in 8 chance of +800 points per hit\nLosing the ball before 8 hits\nresets score and money to zero"
     },
     "bumper": {
       "name": "Bumper",
-      "description": "Additional big bumper"
+      "description": "+50 points per hit"
     },
     "small_bumper": {
       "name": "Small Bumper",
-      "description": "Additional small bumper"
+      "description": "+100 points per hit"
     },
     "coin": {
       "name": "Bouncy Coin",
@@ -306,7 +310,8 @@
       "reroll": "Reroll",
       "back": "Back",
       "skip": "Skip",
-      "finish": "Finish"
+      "finish": "Finish",
+      "help": "How to play"
     },
     "text": {
       "main": "Main Menu",
@@ -316,13 +321,14 @@
       "score": "Score: {}",
       "basemult": "Base mult.",
       "req_score": "Required score: {}",
-      "next_score": "Next score: {}",
+      "next_score": "Round target  {}",
       "round": "Round: {}",
       "take": "Take {}/{}",
       "take_all": "Take all or skip",
-      "sell_zone": "Drop item here\nto sell it",
+      "sell_zone": "Drop here",
       "sell+": "Drop to sell\nfor ${}",
-      "sell-": "Drop to pay ${}\nto get rid of it"
+      "sell-": "Drop to pay ${}\nto get rid of it",
+      "replace": "Replace saved run?"
     },
     "message": {
       "complete": "Round complete",
@@ -333,8 +339,8 @@
       "interest": "{}% interest: ${} (max ${})",
       "ball_reward": "Reward for balls left: ${}",
       "score_reward": "Reward for extra score: ${}",
-      "return_lose": "Press ENTER or click to return to main menu",
-      "go_next": "Press ENTER or click to continue",
+      "return_lose": "ENTER   /   MAIN MENU",
+      "go_next": "ENTER   /   SHOP",
       "purchased": "Purchased {} for ${}!",
       "not_purchased": "{} cannot be applied!",
       "not_enough_money": "Not enough money for {}.",
@@ -344,7 +350,9 @@
       "back_description": "Return to shop",
       "reroll_description": "Reroll buildables and cards\nfor ${}",
       "field_description": "Configure the playing field\nwith buildables and object removing cards",
-      "finish_description": "Finish round early to get\nbonus $ for balls remaining"
+      "finish_description": "Finish round early to get\nbonus $ for balls remaining",
+      "write_error": "Write error. Progress was not saved.",
+      "empty_pack": "No eligible cards. No charge."
     },
     "settings": {
       "resolution": "Resolution: {}",
@@ -353,7 +361,205 @@
       "debug": "Debug mode: {}",
       "back": "Go back",
       "on": "On",
-      "off": "Off"
+      "off": "Off",
+      "music": "Music",
+      "sfx": "Effects"
     }
+  },
+  "design": {
+    "subtitle": "BUILD YOUR TABLE. BEND THE ODDS.",
+    "menu_hint": "ARROWS  /  SELECT     ENTER  /  CONFIRM",
+    "components": "01 / COMPONENTS",
+    "cards": "02 / CARDS",
+    "upgrades": "03 / UPGRADES",
+    "packs": "04 / BOOSTER PACKS",
+    "controls": "A / D  FLIPPERS     SPACE  LAUNCH",
+    "inventory": "INVENTORY",
+    "effects": "ACTIVE EFFECTS",
+    "sell": "SELL",
+    "build": "DRAG A PART ONTO THE TABLE",
+    "hand": "Q / E   SELECT     SHIFT   USE",
+    "ready": "ENTER   FINISH",
+    "empty": "Empty for now",
+    "launch": "Hold SPACE",
+    "left": "Reserve",
+    "guide": "ESC   /   BACK",
+    "build_help": [
+      "Drag a part",
+      "to an empty spot.",
+      "",
+      "Replace a flipper",
+      "or use a wrench",
+      "to remove a part."
+    ],
+    "pack_tip": "Click to claim. You can sell items or use shop cards to free a slot.",
+    "score_help": "Base multiplier\n+1 adds to this value\nx2 doubles the total hit score"
+  },
+  "guide": [
+    [
+      "01   Launch",
+      "Hold Space to compress the spring. Release to launch the ball."
+    ],
+    [
+      "02   Flippers",
+      "Press A and D or the arrow keys to flip. S or Down activates both flippers."
+    ],
+    [
+      "03   Target",
+      "Hit bumpers to score. Press Enter once you reach the target to cash in unused balls."
+    ],
+    [
+      "04   Cards",
+      "Hover for details. Right-click a card to play it. Middle-click to sell."
+    ],
+    [
+      "05   Combos",
+      "Passives work in your inventory. Q / E select cards, Shift plays and Tab sells."
+    ],
+    [
+      "06   Shop",
+      "Click an offer to buy it. Upgrades stay with you for the rest of the run."
+    ],
+    [
+      "07   Build",
+      "Choose Field. Drag parts onto the table, flippers onto old ones and wrenches onto objects."
+    ]
+  ],
+  "boss": {
+    "heat": [
+      "High load",
+      "Table parts",
+      "overheat faster"
+    ],
+    "gravity": [
+      "Heavy gravity",
+      "Gravity increases",
+      "by 35%"
+    ],
+    "maintenance": [
+      "Maintenance",
+      "Each launch disables",
+      "one more part"
+    ]
+  },
+  "ticket": {
+    "win": "15 ROUNDS CLEARED",
+    "record": "RUN SUMMARY",
+    "open": "ENTER   /   VIEW TICKET",
+    "stats": [
+      "Rounds cleared",
+      "Total score",
+      "Hits",
+      "Best streak",
+      "Balance, $"
+    ],
+    "choice": "Take your ticket or test your table in endless mode.",
+    "complete": "Endless run complete",
+    "claim": "Take ticket and return to menu",
+    "endless": "Keep playing"
+  },
+  "tutorial": {
+    "ask": "Show tutorial?",
+    "yes": "Yes, as I play",
+    "no": "No, thanks",
+    "replay": "Replay tutorial",
+    "skip": "Esc   Skip",
+    "next": "Enter   Next",
+    "done": "Enter   Done",
+    "pages": [
+      [
+        "round",
+        "Launch a ball",
+        [
+          "Hold Space to compress the spring.",
+          "Release when the meter fills.",
+          "Try again if the ball rolls back."
+        ],
+        [
+          955,
+          300,
+          71,
+          385
+        ]
+      ],
+      [
+        "round",
+        "Keep the ball in play",
+        [
+          "Press A or D for the left or right flipper.",
+          "Press S to lift both at once.",
+          "Left, Right and Down also work."
+        ],
+        [
+          420,
+          567,
+          500,
+          119
+        ]
+      ],
+      [
+        "round",
+        "Reach the target",
+        [
+          "Ball and table points add together.",
+          "+1 raises your base multiplier.",
+          "x2 doubles the entire hit.",
+          "Press Enter at the target to cash in spare balls."
+        ],
+        [
+          32,
+          4,
+          272,
+          291
+        ]
+      ],
+      [
+        "shop",
+        "Build a strategy",
+        [
+          "Hover for details. Click to buy.",
+          "Upgrades last for the rest of the run.",
+          "Every third round brings a challenge.",
+          "Clear round 15 to unlock endless play."
+        ],
+        [
+          757,
+          123,
+          471,
+          206
+        ]
+      ],
+      [
+        "shop",
+        "Your inventory",
+        [
+          "Passive cards work while held. Drag cards to reorder.",
+          "Right-click to use a card. Middle-click to sell.",
+          "Q and E select, Shift plays and Tab sells."
+        ],
+        [
+          37,
+          270,
+          265,
+          388
+        ]
+      ],
+      [
+        "field_modification",
+        "Modify the table",
+        [
+          "Drag a part from your inventory to a free spot.",
+          "Drop a flipper on the old one to replace it.",
+          "Use a wrench to remove a part.",
+          "Press Enter to play."
+        ],
+        [
+          34,
+          271,
+          267,
+          385
+        ]
+      ]
+    ]
   }
 }

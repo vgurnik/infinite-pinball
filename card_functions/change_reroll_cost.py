@@ -3,6 +3,8 @@ import game_context
 
 def effect(difference, mode, arbiters=None, card=None):
     game = game_context.game
+    if game.flags["reroll_start_cost"] + difference < 1 and mode == "s":
+        return False
     if mode == 's':
         game.flags["reroll_start_cost"] += difference
         game.reroll_cost += difference

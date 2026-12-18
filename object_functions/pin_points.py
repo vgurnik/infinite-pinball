@@ -15,12 +15,12 @@ def effect(mult, arbiters=None):
                 all_hit = False
                 break
     if all_hit and number > 1:
-        game.round_instance.immediate["score"] += number * mult
+        game.round_instance.immediate["bonus"] += number * mult
         for obj in game.field.objects:
             if obj.config["name"] == "object.pinpoint.name":
                 obj.flags["sprite"] = 0
         return True
     if all_hit:
-        game.round_instance.immediate["score"] += mult // 10
+        game.round_instance.immediate["bonus"] += mult // 10
         return True
-    return False
+    return True  # Toggling a pin consumes its cooldown even without a payout.

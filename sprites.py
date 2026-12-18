@@ -51,15 +51,31 @@ class Sprite:
             angle (float, optional): The angle to rotate the sprite. Defaults to 0.
             alpha (int, optional): The alpha value for transparency. Defaults to 255 (opaque).
         """
-        self.texture.set_alpha(alpha)
         if size is None:
             size = self.texture.get_size()
+        size = tuple(max(1, round(v)) for v in size)
+        if not hasattr(self, '_scaled'):
+            self._scaled = {}
+        if size not in self._scaled:
+            if len(self._scaled) >= 8:
+                self._scaled.clear()
+            self._scaled[size] = scale(self.texture, size).copy()
+        texture = self._scaled[size]
+        texture.set_alpha(alpha)
         if angle != 0:
-            rotated = rotoscale(self.texture, angle, size)
+            rotation_key = (size, round(angle))
+            if not hasattr(self, '_rotated'):
+                self._rotated = {}
+            if rotation_key not in self._rotated:
+                if len(self._rotated) >= 128:
+                    self._rotated.clear()
+                self._rotated[rotation_key] = pygame.transform.rotate(texture, round(angle))
+            rotated = self._rotated[rotation_key]
+            rotated.set_alpha(alpha)
             position = rotated.get_rect(center=position)
             surface.blit(rotated, position)
         else:
-            surface.blit(scale(self.texture, size), position)
+            surface.blit(texture, position)
 
 
 class AnimatedSprite:

@@ -1,37 +1,48 @@
-import os
+"""Audio is optional. Sound variations never consume the gameplay RNG."""
 import random
 import pygame
 from config import asset_path
 
 
 class SoundEngine:
+    def __init__(self, config):
+        self.sounds = {}
+        self.channels = {}
+        self.rng = random.Random()
+        self.music = False
+        if not pygame.mixer.get_init():
+            return
+        root = asset_path / 'audio'
+        pygame.mixer.set_num_channels(16)
+        pygame.mixer.set_reserved(3)
+        self.channels = {k: pygame.mixer.Channel(i) for i, k in enumerate(('round', 'ui', 'effects'))}
+        for path in sorted(root.glob('*.wav')):
+            try:
+                cue = pygame.mixer.Sound(str(path))
+            except pygame.error:
+                continue
+            self.sounds.setdefault(path.stem.split('_v')[0], []).append(cue)
+        try:
+            pygame.mixer.music.load(str(root / 'night_orbit.ogg'))
+            self.music = True
+            self.apply(config)
+            pygame.mixer.music.play(-1, fade_ms=600)
+        except (pygame.error, OSError):
+            self.music = False
+            self.apply(config)
 
-    def __init__(self):
-        pygame.mixer.init()
-        self._files = os.listdir(asset_path.joinpath('sound'))
-        to_load = ['tmpchime', 'flipper_on', 'flipper_off', 'launch', 'tear', 'click', 'doubleclick', 'buzz_high',
-                   'buzz_low', 'coins-', 'coins+']
-        channels = ['round', 'ui', 'effects']
-        pygame.mixer.set_reserved(len(channels))
-        self.sounds = {name: self._load_sounds(name) for name in to_load}
-        self.channels = {name: pygame.mixer.Channel(i) for i,name in enumerate(channels)}
-        self.set_volume(0.2)
-
-    def _load_sounds(self, sound_name):
-        appropriate = [s for s in self._files if s.startswith(sound_name)]
-        return [pygame.mixer.Sound(str(asset_path.joinpath('sound').joinpath(file))) for file in appropriate]
+    def apply(self, config):
+        if self.music:
+            pygame.mixer.music.set_volume(config.music_volume / 100)
+        for group in self.sounds.values():
+            for sound in group:
+                sound.set_volume(config.sfx_volume / 100)
 
     def play(self, sound_name, channel=None):
-        if sound_name in self.sounds:
-            sound = random.choice(self.sounds[sound_name])
-            if channel is None:
-                sound.play()
-            else:
+        choices = self.sounds.get(sound_name)
+        if choices:
+            sound = self.rng.choice(choices)
+            if channel in self.channels:
                 self.channels[channel].play(sound)
-        else:
-            pass
-
-    def set_volume(self, volume):
-        for s_l in self.sounds.values():
-            for s in s_l:
-                s.set_volume(volume)
+            else:
+                sound.play()

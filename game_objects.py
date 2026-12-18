@@ -2,6 +2,8 @@ import math
 import pygame
 import pymunk
 import effects
+import mechanics
+from game_effects import draw_aura
 
 
 class GameObject:
@@ -13,9 +15,10 @@ class GameObject:
             self.sprite = sprite.copy()
         self.flags = config.get("flags", {}).copy()
         self.effects = [{
+            **effect,
             "name": effect.get("effect", None),
             "effect": effects.get_object_function(effect.get("effect", None)),
-            "trigger": effect.get("trigger", "collision"),
+            "trigger": effect.get("trigger", "*" if "on_tags" in effect else "collision"),
             "params": effect.get("params", []).copy(),
             "cooldown": effect.get("cooldown", 0)
         } for effect in config.get("effects", [])]
@@ -25,8 +28,14 @@ class GameObject:
         self.body.position = pos
         self.cooldown = 0
         self.cooldown_timer = 0
+        self.disabled = False
+        self.heat_limit = 6
         self.activations = 0
         self.activations_dt_accum = 0
+
+    @property
+    def tags(self):
+        return mechanics.tags(self)
 
     def move(self, pos):
         self.body.position = pos
@@ -39,12 +48,12 @@ class GameObject:
             self.cooldown_timer = max(0, self.cooldown_timer - dt)
         if self.cooldown_timer == 0:
             self.cooldown = 0
-        if self.activations > 6:
-            self.activations = 6
+        if self.activations > self.heat_limit:
+            self.activations = self.heat_limit
             self.cooldown = 5
             self.cooldown_timer = 5
         if hasattr(self, "shape") and self.shape.type not in ['flipper', 'ball']:
-            if self.cooldown_timer > 0.3:
+            if self.disabled or self.cooldown_timer > 0.3:
                 self.shape.sensor = True
             else:
                 self.shape.sensor = False
@@ -55,6 +64,8 @@ class GameObject:
 class Ball(GameObject):
     def __init__(self, config, pos, sprite=None):
         super().__init__(config, pos, sprite, space=None)
+        self.anchor = None
+        self.still_time = 0
         self.mass = config["mass"]
         self.max_speed = config.get("max_speed", 1000)
         self.body = pymunk.Body(self.mass, pymunk.moment_for_circle(self.mass, 0, self.radius))
@@ -67,6 +78,7 @@ class Ball(GameObject):
         self.shape.collision_type = 1  # for collisions
 
     def activate(self, space, position=None):
+        self.anchor = None
         old_pos = self.body.position
         self.body = pymunk.Body(self.mass, pymunk.moment_for_circle(self.mass, 0, self.radius))
         if position is not None:
@@ -77,7 +89,7 @@ class Ball(GameObject):
         self.shape.parent = self
         self.shape.type = 'ball'
         self.shape.elasticity = self.config.get("force", 0.95)
-        self.shape.friction = 0.9
+        self.shape.friction = self.config.get("friction", 0.9)
         self.shape.collision_type = 1  # for collisions
         space.add(self.body, self.shape)
 
@@ -85,6 +97,7 @@ class Ball(GameObject):
         space.remove(self.body, self.shape)
 
     def draw(self, screen):
+        draw_aura(self, screen)
         if self.sprite:
             self.sprite.draw(screen, (self.body.position.x - self.radius, self.body.position.y - self.radius),
                              (self.radius * 2, self.radius * 2))
@@ -154,7 +167,7 @@ class Pin(GameObject):
         self.len = config["size"]
         self.body = pymunk.Body(body_type=pymunk.Body.STATIC)
         self.body.position = self.pos
-        self.shape = pymunk.Segment(self.body, (0, 0), (0, self.len), 5)
+        self.shape = pymunk.Segment(self.body, (0, -self.len/2), (0, self.len/2), 5)
         self.shape.elasticity = config.get("force", 0.95)
         self.shape.friction = 0.5
         self.shape.collision_type = 2
@@ -223,6 +236,7 @@ class Flipper(GameObject):
                 self.active_angle = math.radians(config.right_flipper_active_angle)
 
             pivot = pymunk.PinJoint(space.static_body, self.body, pivot_point, pivot_anchor)
+            self.pivot = pivot
             pivot.error_bias = 0
             space.add(pivot)
             self.body.angle = self.default_angle
@@ -249,6 +263,7 @@ class Flipper(GameObject):
         self.snap()
 
     def destroy(self):
+        self.space.remove(self.pivot)
         self.space.remove(self.limit_joint)
         self.space.remove(self.spring)
         self.space.remove(self.body, self.shape)
@@ -270,8 +285,11 @@ class Flipper(GameObject):
         if self.sprite:
             if not allowed:
                 pygame.draw.polygon(screen, (255, 0, 0, 100), points)
-            self.sprite.draw(screen, (round(self.body.position.x*2)/2, round(self.body.position.y*2)/2),
-                             (self.length, self.width), -math.degrees(self.body.angle), alpha=100 + allowed*155)
+            position = self.body.position
+            if self.body.angle == 0:
+                position -= (self.length / 2, self.width / 2)
+            self.sprite.draw(screen, position, (self.length, self.width),
+                             -math.degrees(self.body.angle), alpha=100 + allowed*155)
         else:
             pygame.draw.polygon(screen, (200, 200, 50), points)
             if not allowed:

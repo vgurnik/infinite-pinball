@@ -191,7 +191,7 @@ def multiline_in_rect(string: str, font: pygame.font.Font, rect: pygame.rect.Rec
         if accumulated_height + font.size(line)[1] >= rect.height:
             raise Exception("Once word-wrapped, the text string was too tall to fit in the rect.")
         if line != "":
-            temp_surface = font.render(line, 1, font_color)
+            temp_surface = font.render(line, 0, font_color)
             if justification == 0:
                 surface.blit(temp_surface, (0, accumulated_height))
             elif justification == 1:
@@ -233,7 +233,7 @@ def multiline(string: str, font: pygame.font.Font,
     surfaces = []
     for line in requested_lines:
         if line != "":
-            temp_surface = font.render(line, 1, font_color)
+            temp_surface = font.render(line, 0, font_color)
             max_width = max(max_width, temp_surface.get_width())
             surfaces.append(temp_surface)
         else:

@@ -8,7 +8,7 @@ def effect(difference, mode, arbiters=None, card=None):
     if isinstance(difference, str):
         difference = card.flags.get(difference, 0)
     if mode == 's':
-        game.round_instance.immediate["multi"] += difference
+        game.round_instance.immediate["mult_bonus"] += difference
     elif mode == 'm':
         game.round_instance.immediate["multi"] *= difference
     return True

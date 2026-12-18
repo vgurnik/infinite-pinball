@@ -21,5 +21,5 @@ def effect(score, chance, arbiters=None):
     elif hits == needed:
         game.round_instance.immediate["hits"].append((str(hits), (10, 255, 100)))
     if random.random() < chance:
-        game.round_instance.immediate["score"] += score
+        game.round_instance.immediate["bonus"] += score
     return True

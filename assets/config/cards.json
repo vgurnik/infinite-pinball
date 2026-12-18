@@ -182,6 +182,7 @@
     },
     {
       "name": "card.cashback.name",
+      "sprite": "cashback",
       "price": 200,
       "type": "card",
       "rarity": "uncommon",
@@ -197,6 +198,7 @@
     },
     {
       "name": "card.useful.name",
+      "sprite": "useful",
       "price": 200,
       "type": "card",
       "rarity": "uncommon",
@@ -340,6 +342,7 @@
     },
     {
       "name": "card.forget.name",
+      "modes": ["shop"],
       "price": 100,
       "type": "card",
       "rarity": "uncommon",
@@ -403,6 +406,7 @@
     },
     {
       "name": "card.wrench.name",
+      "modes": ["field_modification"],
       "price": 50,
       "type": "card",
       "rarity": "uncommon",
@@ -610,6 +614,7 @@
     },
     {
       "name": "card.ticket.name",
+      "modes": ["shop", "round"],
       "price": 50,
       "type": "card",
       "rarity": "epic",
@@ -790,6 +795,7 @@
     },
     {
       "name": "card.pro_mode.name",
+      "sprite": "pro_mode",
       "price": 0,
       "type": "card",
       "rarity": "negative",
@@ -963,6 +969,7 @@
     },
     {
       "name": "immediate.extra_showcase.name",
+      "sprite": "extra_showcase",
       "price": 400,
       "type": "immediate",
       "rarity": "rare",
@@ -989,6 +996,7 @@
     },
     {
       "name": "immediate.extra_pack.name",
+      "sprite": "extra_pack",
       "price": 500,
       "type": "immediate",
       "rarity": "rare",
@@ -1186,78 +1194,78 @@
     "card": {
       "negative": {
         "name": "rarity.negative",
-        "color": "#222222",
+        "color": "#eb778b",
         "value": 0
       },
       "common": {
         "name": "rarity.common",
-        "color": "#eeeeee",
+        "color": "#8ea4b8",
         "value": 50
       },
       "uncommon": {
         "name": "rarity.uncommon",
-        "color": "#00ff00",
+        "color": "#5cdedc",
         "value": 30
       },
       "rare": {
         "name": "rarity.rare",
-        "color": "#0000ff",
+        "color": "#f1c26f",
         "value": 18
       },
       "epic": {
         "name": "rarity.epic",
-        "color": "#ff00ff",
+        "color": "#ae93e8",
         "value": 2
       }
     },
     "immediate": {
       "common": {
         "name": "rarity.common",
-        "color": "#eeeeee",
+        "color": "#8ea4b8",
         "value": 50
       },
       "uncommon": {
         "name": "rarity.uncommon",
-        "color": "#00ff00",
+        "color": "#5cdedc",
         "value": 35
       },
       "rare": {
         "name": "rarity.rare",
-        "color": "#0000ff",
+        "color": "#f1c26f",
         "value": 15
       }
     },
     "buildable": {
       "common": {
         "name": "rarity.common",
-        "color": "#eeeeee",
+        "color": "#8ea4b8",
         "value": 50
       },
       "uncommon": {
         "name": "rarity.uncommon",
-        "color": "#00ff00",
+        "color": "#5cdedc",
         "value": 35
       },
       "rare": {
         "name": "rarity.rare",
-        "color": "#0000ff",
+        "color": "#f1c26f",
         "value": 15
       }
     },
     "pack": {
       "common": {
         "name": "rarity.common",
-        "color": "#eeeeee",
+        "color": "#8ea4b8",
         "value": 50
       },
       "uncommon": {
         "name": "rarity.uncommon",
-        "color": "#00ff00",
+        "color": "#5cdedc",
         "value": 35
       },
       "rare": {
         "name": "rarity.rare",
-        "color": "#0000ff",
+        "color": "#f1c26f",
         "value": 15
       }
     }

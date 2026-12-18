@@ -1,0 +1,44 @@
+name: Desktop builds
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - run: python -m PyInstaller main.spec --noconfirm
+      - run: python tools/package_notes.py
+      - name: Smoke test and package
+        shell: bash
+        run: |
+          cd dist
+          case "$RUNNER_OS" in
+            Windows)
+              ./infinite-pinball.exe --smoke-test
+              7z a Infinite-Pinball-Windows.zip infinite-pinball.exe PLAY.txt licenses
+              ;;
+            macOS)
+              "Infinite Pinball.app/Contents/MacOS/infinite-pinball" --smoke-test
+              zip -qry Infinite-Pinball-macOS.zip "Infinite Pinball.app" PLAY.txt licenses
+              ;;
+            Linux)
+              ./infinite-pinball --smoke-test
+              tar czf Infinite-Pinball-Linux.tar.gz infinite-pinball PLAY.txt licenses
+              ;;
+          esac
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Infinite-Pinball-${{ runner.os }}
+          path: dist/Infinite-Pinball-*
+          if-no-files-found: error

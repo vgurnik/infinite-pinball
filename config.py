@@ -1,5 +1,6 @@
 from pathlib import Path
 import os
+import sys
 from json import load
 import pygame
 
@@ -11,10 +12,12 @@ fontfile = asset_path.joinpath('lang/TDATextCondensed.ttf')
 class Config:
     def __init__(self, old=None):
 
-        appdata_path = os.path.join(os.getenv('APPDATA'), "Infinite Pinball")
-        if not os.path.exists(appdata_path):
-            os.makedirs(appdata_path)
-
+        default = Path.home() / ('Library/Application Support' if sys.platform == 'darwin' else '.local/share')
+        root = os.getenv('APPDATA') or os.getenv('XDG_DATA_HOME') or default
+        appdata_path = Path(root) / "Infinite Pinball"
+        appdata_path.mkdir(parents=True, exist_ok=True)
+        self.music_volume = getattr(old, 'music_volume', 40)
+        self.sfx_volume = getattr(old, 'sfx_volume', 60)
         self.save_path = os.path.join(appdata_path, "save.pbl")
         self.pref_path = os.path.join(appdata_path, "pref.pbl")
         self.debug_mode = False
@@ -23,16 +26,21 @@ class Config:
         self.langs = ["en", "ru"]
         self.lang = self.langs[1]
         self.base_resolution = (1280, 720)
+        if not isinstance(self.resolutions, list):
+            self.resolutions = []
+        if self.base_resolution not in self.resolutions:
+            self.resolutions.append(self.base_resolution)
 
         if old is not None:
             self.fullscreen = old.fullscreen
             self.lang = old.lang
+            self.resolutions = old.resolutions.copy()
 
         # Screen and simulation settings.
         self.screen_width = 1280
         self.screen_height = 720
-        self.fps = 180
-        self.max_dt = 1 / self.fps
+        self.fps = 120
+        self.max_dt = 1 / 180
         self.gravity = (0, 900)
 
         # UI panel settings.
@@ -47,9 +55,9 @@ class Config:
         self.ui_continue_pos = (20, 150)
         self.ui_field_config_pos = (20, 220)
         self.ui_reroll_pos = (150, 220)
-        self.ui_inventory_pos = (40, 300)
+        self.ui_inventory_pos = (45, 305)
         self.ui_inventory_height = 300
-        self.ui_deletion_size = (200, 150)
+        self.ui_deletion_size = (200, 121)
         self.ui_basemult_pos = (140, 275)
 
         # Table boundaries.
@@ -83,20 +91,13 @@ class Config:
 
         # Game play.
         self.balls = 3
-        self.min_score = [500,
-                          1000,
-                          2000,
-                          3000,
-                          4000,
-                          5000,
-                          10000,
-                          30000,
-                          75000,
-                          150000,
-                          500000,
-                          2000000,
-                          10000000]
-        self.base_award = 50
+        self.min_score = [400, 650, 1000, 1500, 2300, 3500, 5500, 9000, 15000,
+                          27000, 50000, 100000, 200000, 450000, 1000000]
+        self.awards = [100, 100, 150, 120, 120, 180, 150, 150, 225, 175, 175, 275, 200, 200, 500]
+        with open(asset_path / 'config/combos.json') as file:
+            self.combos = load(file)
+        self.bosses = ('heat', 'maintenance', 'gravity')
+        self.base_award = 100
         self.extra_award_per_order = 50
         self.extra_award_per_ball = 100
         self.charge_bonus = 2
@@ -113,6 +114,9 @@ class Config:
             self.shop_items = load(file)
         with open(asset_path.joinpath('config/objects.json')) as file:
             self.objects_settings = load(file)
+        for group in self.objects_settings.values():
+            for key, definition in group.items():
+                definition['class'] = key
         self.rarities = self.shop_items.pop("rarities")
 
         self.left_flipper_pos = (190, 630)
@@ -125,6 +129,8 @@ class Config:
             {"pos": (300, 100), "type": "pin", "class": "pin"},
             {"pos": (100, 400), "type": "bumper", "class": "bumper_small"},
             {"pos": (500, 400), "type": "bumper", "class": "bumper_small"},
+            {"pos": (135, 154), "type": "bumper", "class": "bumper_small"},
+            {"pos": (465, 154), "type": "bumper", "class": "bumper_small"},
             {"pos": self.left_flipper_pos, "type": "flipper", "class": "flipper_standard", "is_left": True},
             {"pos": self.right_flipper_pos, "type": "flipper", "class": "flipper_standard", "is_left": False},
         ]
@@ -134,8 +140,8 @@ class Config:
         self.pack_opening_pos = (self.shop_pos[0] + 30, self.shop_pos[1] + 200)
         self.shop_pos_objects = (self.shop_pos[0] + 200, 150)
         self.shop_pos_cards = (self.shop_pos[0] + 670, 150)
-        self.shop_pos_effects = (self.shop_pos[0] + 200, 350)
-        self.shop_pos_packs = (self.shop_pos[0] + 670, 350)
+        self.shop_pos_effects = (self.shop_pos[0] + 200, 380)
+        self.shop_pos_packs = (self.shop_pos[0] + 670, 380)
         self.right_wall_x = self.left_wall_x + self.field_width
         self.bottom_wall_y = self.top_wall_y + self.field_height
         self.launch_opening_top = self.top_wall_y + self.launch_opening_height
@@ -171,3 +177,16 @@ class Config:
         }
         self.ui_deletion_pos = (self.field_pos[0] + self.field_size[0] + 20,
                                 self.screen_height - self.ui_deletion_size[1] - 10)
+
+    def score_for_round(self, round_number):
+        if round_number < len(self.min_score):
+            return self.min_score[round_number]
+        target = self.min_score[-1]
+        for extra in range(round_number - len(self.min_score) + 1):
+            target = target * (5 + extra) // 2
+        return target
+
+    def award_for_round(self, index):
+        if index < len(self.awards):
+            return self.awards[index] + self.base_award - self.awards[0]
+        return self.base_award + 150 + 50 * ((index - len(self.awards)) // 2)

@@ -1,15 +1,18 @@
 import pygame
+from copy import deepcopy
 import pymunk
 import pymunk.pygame_util
 import game_objects
+from game_effects import draw_aura
 from static_objects import StaticObjects
 import game_context
 
 
 class Field:
-    def __init__(self):
+    def __init__(self, board_objects=None):
         game = game_context.game
         self.config = game.config
+        self.shield_count = 0
         self.space = pymunk.Space()
         self.space.sleep_time_threshold = 1
         self.space.idle_speed_threshold = 5
@@ -23,19 +26,19 @@ class Field:
 
         self.objects = []
         self.textures = game.textures
-        for obj in self.config.board_objects:
+        for obj in self.config.board_objects if board_objects is None else board_objects:
             if obj["type"] == "bumper":
-                bumper_def = self.config.objects_settings["bumper"][obj["class"]]
+                bumper_def = deepcopy(self.config.objects_settings["bumper"][obj["class"]])
                 bumper_def["pos"] = obj["pos"]
                 bumper = game_objects.Bumper(self.space, bumper_def, sprite=game.textures.get(bumper_def["texture"]))
                 self.objects.append(bumper)
             elif obj["type"] == "pin":
-                bumper_def = self.config.objects_settings["pin"][obj["class"]]
+                bumper_def = deepcopy(self.config.objects_settings["pin"][obj["class"]])
                 bumper_def["pos"] = obj["pos"]
                 bumper = game_objects.Pin(self.space, bumper_def, sprite=game.textures.get(bumper_def["texture"]))
                 self.objects.append(bumper)
             elif obj["type"] == "flipper":
-                flipper_def = self.config.objects_settings["flipper"][obj["class"]]
+                flipper_def = deepcopy(self.config.objects_settings["flipper"][obj["class"]])
                 flipper_def["pos"] = obj["pos"]
                 flipper = game_objects.Flipper(self.space, flipper_def, obj["is_left"], self.config,
                                                sprite=game.textures.get(flipper_def["texture"]))
@@ -45,7 +48,8 @@ class Field:
                     self.right_flipper = flipper
                 self.objects.append(flipper)
 
-        self.space.step(0.1)
+        for _ in range(18):
+            self.space.step(self.config.max_dt)
 
         # Create the balls.
         self.balls = [game_objects.Ball(self.config.objects_settings["ball"]["standard"], self.config.ball_start,
@@ -71,8 +75,10 @@ class Field:
         self.space.step(dt)
 
     def draw(self):
-        field_surface = pygame.Surface((self.config.screen_width, self.config.screen_height), pygame.SRCALPHA)
-        field_surface.fill((20, 20, 70))
+        if not hasattr(self, '_draw_surface'):
+            self._draw_surface = pygame.Surface((self.config.field_size[0] + 60, self.config.screen_height), pygame.SRCALPHA)
+        field_surface = self._draw_surface
+        field_surface.fill((0, 0, 0, 0))
         if game_context.game.debug_mode:
             self.space.debug_draw(pymunk.pygame_util.DrawOptions(field_surface))
         if self.textures.get("field"):
@@ -90,7 +96,7 @@ class Field:
             props = self.hovered_item.properties
             pos = self.hovered_item.pos - self.hovered_item.offset - self.position
             if props["object_type"] == "flipper":
-                config = self.config.objects_settings["flipper"][props["class"]]
+                config = deepcopy(self.config.objects_settings["flipper"][props["class"]])
                 config["pos"] = list(pos)
                 is_left = True
                 if self._try_placing(self.hovered_item):
@@ -103,14 +109,15 @@ class Field:
                         config["pos"] = list(self.config.left_flipper_pos)
                 else:
                     allowed = False
-                config["pos"][0] -= config["size"][0] / 2
-                config["pos"][1] -= config["size"][1] / 2
+                if not allowed:
+                    config["pos"][0] -= config["size"][0] / 2
+                    config["pos"][1] -= config["size"][1] / 2
                 self.hovered_object = game_objects.Flipper(self.space, config, is_left, self.config,
                                                            sprite=self.textures.get(config.get("texture")),
                                                            additional=True)
                 self.hovered_object.draw(field_surface, allowed)
             elif props["object_type"] == "bumper":
-                config = self.config.objects_settings["bumper"][props["class"]]
+                config = deepcopy(self.config.objects_settings["bumper"][props["class"]])
                 config["pos"] = list(pos)
                 self.hovered_object = game_objects.Bumper(self.space, config,
                                                           sprite=self.textures.get(config.get("texture")))
@@ -118,7 +125,7 @@ class Field:
                     allowed = False
                 self.hovered_object.draw(field_surface, allowed)
             elif props["object_type"] == "pin":
-                config = self.config.objects_settings["pin"][props["class"]]
+                config = deepcopy(self.config.objects_settings["pin"][props["class"]])
                 config["pos"] = list(pos)
                 self.hovered_object = game_objects.Pin(self.space, config,
                                                        sprite=self.textures.get(config.get("texture")))
@@ -135,6 +142,15 @@ class Field:
         if not self.shield.sensor and self.shield.sprite is not None:
             self.shield.sprite.draw(field_surface, (self.shield.a[0], self.shield.a[1] - 10),
                                     (self.shield.b[0]-self.shield.a[0], 50))
+        for obj in self.objects:
+            draw_aura(obj, field_surface)
+            if obj.disabled:
+                x, y = obj.body.position
+                r = obj.radius
+                pygame.draw.circle(field_surface, (30, 30, 47), (x, y), r)
+                for sign in (-1, 1):
+                    pygame.draw.line(field_surface, (220, 104, 128),
+                                     (x-r//2, y-sign*r//2), (x+r//2, y+sign*r//2), 4)
         return field_surface
 
     def _try_placing(self, item):
@@ -153,7 +169,15 @@ class Field:
             size = size.get("size", 0)
         else:
             size = size.get("spacing")
-        if len(self.space.point_query(tuple(pos), 10 + size, pymunk.ShapeFilter(1))) > 1:
+        # Reserve the launch exit and the swept area of both upgradeable flippers.
+        if pos.x > self.config.right_wall_x - size - 40 and 330-size < pos.y < 430+size:
+            return False
+        for anchor in (self.config.left_flipper_pos, self.config.right_flipper_pos):
+            if pos.distance_to(anchor) < 112 + size:
+                return False
+        preview_shape = self.hovered_object.shape if self.hovered_object is not None else None
+        if any(hit.shape is not preview_shape
+               for hit in self.space.point_query(tuple(pos), 10 + size, pymunk.ShapeFilter(1))):
             return False
         for obj in self.objects:
             if pos.distance_to(obj.body.position) < 10 + size + obj.spacing:
@@ -169,7 +193,7 @@ class Field:
         props = item.properties
         pos = item.pos - item.offset - self.position
         if props["object_type"] == "flipper":
-            config = self.config.objects_settings["flipper"][props["class"]]
+            config = deepcopy(self.config.objects_settings["flipper"][props["class"]])
             config["pos"] = list(pos)
             is_left = True
             if pos.distance_to(self.config.right_flipper_pos) < 80:
@@ -188,11 +212,11 @@ class Field:
                 self.right_flipper.destroy()
                 self.right_flipper = obj
         elif props["object_type"] == "bumper":
-            config = self.config.objects_settings["bumper"][props["class"]]
+            config = deepcopy(self.config.objects_settings["bumper"][props["class"]])
             config["pos"] = list(pos)
             obj = game_objects.Bumper(self.space, config, sprite=self.textures.get(config["texture"]))
         elif props["object_type"] == "pin":
-            config = self.config.objects_settings["pin"][props["class"]]
+            config = deepcopy(self.config.objects_settings["pin"][props["class"]])
             config["pos"] = list(pos)
             obj = game_objects.Pin(self.space, config, sprite=self.textures.get(config["texture"]))
         else:
@@ -202,6 +226,8 @@ class Field:
 
     def delete(self, mouse_object):
         if issubclass(mouse_object.__class__, game_objects.GameObject):
+            if mouse_object.shape.type == 'flipper':
+                return False
             if mouse_object in self.objects:
                 self.objects.remove(mouse_object)
                 self.space.remove(mouse_object.body, mouse_object.shape)
@@ -210,7 +236,7 @@ class Field:
         mouse_pos = mouse_object
         for obj in self.objects[:]:
             if obj.shape.point_query((mouse_pos[0] - self.position[0],
-                                      mouse_pos[1] - self.position[1])).distance <= obj.radius:
+                                      mouse_pos[1] - self.position[1])).distance <= 5:
                 if obj.shape.type != 'flipper':
                     self.objects.remove(obj)
                     self.space.remove(obj.body, obj.shape)

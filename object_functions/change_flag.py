@@ -4,10 +4,10 @@ def effect(obj_name, flags_name, flags_val, mode, arbiters=None):
             if mode == 'e':
                 arb.flags[flags_name] = flags_val
             if mode == 's':
-                if flags_name not in arb.params:
+                if flags_name not in arb.flags:
                     arb.flags[flags_name] = 0
                 arb.flags[flags_name] += flags_val
             if mode == 'm':
-                if flags_name not in arb.params:
+                if flags_name not in arb.flags:
                     arb.flags[flags_name] = 1
                 arb.flags[flags_name] *= flags_val
